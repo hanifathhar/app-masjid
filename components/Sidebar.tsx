@@ -41,9 +41,7 @@ export default function Sidebar({
 }: SidebarProps) {
   const router = useRouter();
 
-  const [role, setRole] = useState<
-    "superadmin" | "admin" | "kasir" | "up2k_admin" | "up2k_kelompok" | null
-  >(null);
+  const [role, setRole] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchRole = async () => {
@@ -51,7 +49,7 @@ export default function Sidebar({
         const res = await fetch("/api/me");
         const data = await res.json();
 
-        setRole(data.user?.level || "superadmin");
+        setRole(data.user?.role || "ADMIN");
       } catch (error) {
         console.error("Gagal ambil role:", error);
       }
@@ -79,12 +77,12 @@ export default function Sidebar({
       title: "Dashboard",
       icon: <LayoutDashboard size={18} />,
       href: "/dashboard",
-      roles: ["superadmin", "admin", "kasir"],
+      roles: ["ADMIN", "BENDAHARA", "KETUA", "SEKRETARIS", "PENGURUS"],
     },
     {
       title: "Master Data",
       icon: <Database size={18} />,
-      roles: ["superadmin", "admin"],
+      roles: ["ADMIN", "SEKRETARIS"],
       children: [
         { label: "Profil Masjid", href: "/master-data/profil-masjid" },
         { label: "Pengguna", href: "/master-data/pengguna" },
@@ -98,7 +96,7 @@ export default function Sidebar({
     {
       title: "Perencanaan",
       icon: <Calendar size={18} />,
-      roles: ["superadmin", "admin"],
+      roles: ["ADMIN", "BENDAHARA", "KETUA"],
       children: [
         { label: "Periode Anggaran", href: "/perencanaan/periode-anggaran" },
         { label: "Anggaran Kegiatan", href: "/perencanaan/anggaran-kegiatan" },
@@ -107,7 +105,7 @@ export default function Sidebar({
     {
       title: "Transaksi",
       icon: <CreditCard size={18} />,
-      roles: ["superadmin", "admin", "kasir"],
+      roles: ["ADMIN", "BENDAHARA"],
       children: [
         { label: "Penerimaan", href: "/transaksi/penerimaan" },
         { label: "Pengeluaran", href: "/transaksi/pengeluaran" },
@@ -119,12 +117,12 @@ export default function Sidebar({
       title: "Manajemen Aset",
       icon: <Wallet size={18} />,
       href: "/aset",
-      roles: ["superadmin", "admin"],
+      roles: ["ADMIN", "SEKRETARIS"],
     },
     {
       title: "Laporan",
       icon: <FileText size={18} />,
-      roles: ["superadmin", "admin", "kasir"],
+      roles: ["ADMIN", "BENDAHARA", "KETUA", "SEKRETARIS", "PENGURUS"],
       children: [
         { label: "Buku Kas Umum (BKU)", href: "/laporan/bku" },
         { label: "Penerimaan", href: "/laporan/penerimaan" },

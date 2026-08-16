@@ -50,12 +50,17 @@ export async function GET(req: Request) {
         where: { masjidId, rekeningId: rek.id, jenis: "TRANSFER", status: "POSTING", tanggal: dateFilter },
         _sum: { total: true }
       });
+      const penyesuaian = await prisma.transaksi.aggregate({
+        where: { masjidId, rekeningId: rek.id, jenis: "PENYESUAIAN", status: "POSTING", tanggal: dateFilter },
+        _sum: { total: true }
+      });
 
       const saldo = Number(rek.saldoAwal) + 
                     Number(penerimaan?._sum?.total || 0) - 
                     Number(pengeluaran?._sum?.total || 0) + 
                     Number(transferMasuk?._sum?.total || 0) - 
-                    Number(transferKeluar?._sum?.total || 0);
+                    Number(transferKeluar?._sum?.total || 0) +
+                    Number(penyesuaian?._sum?.total || 0);
 
       return { id: rek.id, nama: rek.nama, saldo };
     }));

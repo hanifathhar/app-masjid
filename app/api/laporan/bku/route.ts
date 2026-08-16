@@ -44,6 +44,19 @@ export async function GET(req: Request) {
       };
     }
 
+    // Ambil saldo awal dari master data rekening
+    let rekeningBaseSaldoAwal = 0;
+    if (rekeningId) {
+      const rek = await prisma.rekening.findUnique({ where: { id: rekeningId } });
+      if (rek) rekeningBaseSaldoAwal = Number(rek.saldoAwal || 0);
+    } else {
+      const reks = await prisma.rekening.aggregate({
+        where: { masjidId: currentUser.masjidId, status: "AKTIF" },
+        _sum: { saldoAwal: true }
+      });
+      rekeningBaseSaldoAwal = Number(reks._sum.saldoAwal || 0);
+    }
+
     // 1. HITUNG SALDO AWAL (Semua transaksi SEBELUM startDate)
     const prevTransactions = await prisma.transaksi.findMany({
       where: {
@@ -53,7 +66,7 @@ export async function GET(req: Request) {
       }
     });
 
-    let saldoAwal = 0;
+    let saldoAwal = rekeningBaseSaldoAwal;
     for (const trx of prevTransactions) {
       const total = Number(trx.total);
       if (trx.jenis === "PENERIMAAN") {

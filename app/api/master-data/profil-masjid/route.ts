@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getAuthUser } from "@/lib/auth"; // Assuming there's a helper, or just query without auth if not strictly needed yet, but we should secure it.
 
 export async function GET() {
   try {

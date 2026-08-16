@@ -38,7 +38,7 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const { 
-      kode, nama, kategori, noHp, email, alamat, status 
+      kode, nama, noHp, email, alamat, status 
     } = body;
 
     if (!nama) {
@@ -72,7 +72,6 @@ export async function POST(req: Request) {
       data: {
         kode: finalKode,
         nama,
-        kategori: kategori || "UMUM",
         noHp: noHp || null,
         email: email || null,
         alamat: alamat || null,

@@ -24,7 +24,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     const { id } = resolvedParams;
     const body = await req.json();
     const { 
-      kode, nama, kategori, noHp, email, alamat, status 
+      kode, nama, noHp, email, alamat, status 
     } = body;
 
     const existing = await prisma.donatur.findUnique({ where: { id } });
@@ -46,7 +46,6 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       data: {
         kode,
         nama,
-        kategori,
         noHp: noHp || null,
         email: email || null,
         alamat: alamat || null,

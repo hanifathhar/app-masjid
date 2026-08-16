@@ -24,8 +24,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     const { id } = resolvedParams;
     const body = await req.json();
     const { 
-      kode, nama, kategori, tanggalMulai, tanggalSelesai, 
-      keterangan, lokasi, penanggungJawab, status 
+      kode, nama, keterangan, status 
     } = body;
 
     const existing = await prisma.kegiatan.findUnique({ where: { id } });
@@ -47,12 +46,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       data: {
         kode,
         nama,
-        kategori,
-        tanggalMulai: tanggalMulai ? new Date(tanggalMulai) : null,
-        tanggalSelesai: tanggalSelesai ? new Date(tanggalSelesai) : null,
         keterangan: keterangan || null,
-        lokasi: lokasi || null,
-        penanggungJawab: penanggungJawab || null,
         status
       }
     });

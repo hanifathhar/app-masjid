@@ -38,12 +38,11 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const { 
-      kode, nama, kategori, tanggalMulai, tanggalSelesai, 
-      keterangan, lokasi, penanggungJawab, status 
+      kode, nama, keterangan, status 
     } = body;
 
-    if (!nama || !kategori) {
-      return NextResponse.json({ error: "Nama dan kategori wajib diisi" }, { status: 400 });
+    if (!nama) {
+      return NextResponse.json({ error: "Nama wajib diisi" }, { status: 400 });
     }
 
     let finalKode = kode;
@@ -73,13 +72,8 @@ export async function POST(req: Request) {
       data: {
         kode: finalKode,
         nama,
-        kategori,
-        tanggalMulai: tanggalMulai ? new Date(tanggalMulai) : null,
-        tanggalSelesai: tanggalSelesai ? new Date(tanggalSelesai) : null,
         keterangan: keterangan || null,
-        lokasi: lokasi || null,
-        penanggungJawab: penanggungJawab || null,
-        status: status || "RENCANA",
+        status: status || "AKTIF",
         masjidId: currentUser.masjidId
       }
     });

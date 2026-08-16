@@ -46,19 +46,19 @@ export async function POST(req: Request) {
     const unauthorized = validateApiKey(req);
     if (unauthorized) return unauthorized;
     
-    const { id, nama, no_tlp, username, pasword, level } = await req.json();
+    const { id, nama, no_tlp, username, password, level } = await req.json();
 
     // 🧩 Validasi input
-    if (!nama || !no_tlp || !username || !pasword || !level) {
+    if (!nama || !username || !password || !level) {
       return NextResponse.json(
-        { error: "Semua field wajib diisi" },
+        { error: "Field nama, username, password, dan level wajib diisi" },
         { status: 400 }
       );
     }
 
-    // 🧩 Cek apakah user sudah ada (by username atau no_tlp)
+    // 🧩 Cek apakah user sudah ada (by username atau noHp)
     const existingUser = await prisma.pengguna.findFirst({
-      where: { OR: [{ username }, { no_tlp }] },
+      where: { OR: [{ username }, { noHp: no_tlp || "" }] },
     });
     if (existingUser) {
       return NextResponse.json(
@@ -68,16 +68,22 @@ export async function POST(req: Request) {
     }
 
     // 🔒 Hash password
-    const hashedPassword = await bcrypt.hash(pasword, 10);
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const defaultMasjid = await prisma.masjid.findFirst();
+    if (!defaultMasjid) {
+      return NextResponse.json({ error: "Data Masjid belum tersedia" }, { status: 400 });
+    }
 
     // 💾 Simpan ke database
     const newUser = await prisma.pengguna.create({
       data: {
         nama,
-        no_tlp,
+        noHp: no_tlp,
         username,
-        pasword: hashedPassword,
-        level: level,
+        password: hashedPassword,
+        role: level,
+        masjidId: defaultMasjid.id,
       },
     });
 
@@ -86,9 +92,9 @@ export async function POST(req: Request) {
       {
         id: newUser.id,
         nama: newUser.nama,
-        no_tlp: newUser.no_tlp,
         username: newUser.username,
-        level: newUser.level,
+        role: newUser.role,
+        masjidId: newUser.masjidId,
       },
       JWT_SECRET,
       { expiresIn: "1d" }
@@ -100,9 +106,9 @@ export async function POST(req: Request) {
       user: {
         id: newUser.id,
         nama: newUser.nama,
-        no_tlp: newUser.no_tlp,
         username: newUser.username,
-        level: newUser.level,
+        role: newUser.role,
+        masjidId: newUser.masjidId,
       },
     });
 

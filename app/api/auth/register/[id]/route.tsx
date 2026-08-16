@@ -40,7 +40,7 @@ export async function PUT(
 
     console.log("🟢 PARAMS:", id);
 
-    if (!id || isNaN(Number(id))) {
+    if (!id) {
       return NextResponse.json(
         { error: "ID user tidak valid" },
         { status: 400 }
@@ -48,7 +48,7 @@ export async function PUT(
     }
 
     const body = await req.json();
-    const { nama, no_tlp, username, pasword, level } = body;
+    const { nama, no_tlp, username, password, level } = body;
 
     if (!nama || !no_tlp || !username || !level) {
       return NextResponse.json(
@@ -59,18 +59,18 @@ export async function PUT(
 
     const dataToUpdate: Prisma.PenggunaUpdateInput = {
       nama,
-      no_tlp,
+      noHp: no_tlp,
       username,
-      level: level,
+      role: level,
     };
 
-    if (pasword && pasword.trim() !== "") {
-      const hashedPasword = await bcrypt.hash(pasword, 10);
-      dataToUpdate.pasword = hashedPasword;
+    if (password && password.trim() !== "") {
+      const hashedPassword = await bcrypt.hash(password, 10);
+      dataToUpdate.password = hashedPassword;
     }
 
     const updatedUser = await prisma.pengguna.update({
-      where: { id: Number(id) },
+      where: { id: id },
       data: dataToUpdate,
     });
 
@@ -98,13 +98,12 @@ export async function DELETE(
     if (unauthorized) return unauthorized;
     
     const { id } = await context.params;
-    const Id = Number(id);
 
-    if (isNaN(Id)) {
+    if (!id) {
       return NextResponse.json({ error: "ID tidak valid" }, { status: 400 });
     }
 
-    await prisma.pengguna.delete({ where: { id: Id } });
+    await prisma.pengguna.delete({ where: { id: id } });
     return NextResponse.json({ message: "Berhasil dihapus" });
   } catch (error: unknown) {
   const message =

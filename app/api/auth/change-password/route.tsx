@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
     }
 
     const payload = jwt.verify(token, JWT_SECRET) as {
-      id: number;
+      id: string;
     };
 
     const { oldPassword, newPassword } = await req.json();
@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
 
     const cocok = await bcrypt.compare(
       oldPassword,
-      user.pasword
+      user.password
     );
 
     if (!cocok) {
@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
         id: user.id,
       },
       data: {
-        pasword: hashed,
+        password: hashed,
       },
     });
 

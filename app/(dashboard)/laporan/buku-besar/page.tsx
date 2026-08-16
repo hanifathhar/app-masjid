@@ -13,6 +13,8 @@ type MutasiItem = {
   uraian: string;
   rekeningLawan: string;
   jenis: string;
+  debit: number;
+  kredit: number;
   mutasi: number;
   saldo: number;
 };
@@ -170,20 +172,21 @@ export default function LaporanBukuBesarPage() {
                   <th className="px-4 py-3 border-b print:border-black w-[100px]">Tanggal</th>
                   <th className="px-4 py-3 border-b print:border-black w-[120px]">No. Bukti</th>
                   <th className="px-4 py-3 border-b print:border-black">Uraian / Keterangan</th>
-                  <th className="px-4 py-3 border-b print:border-black">Lawan Akun (Kas)</th>
-                  <th className="px-4 py-3 border-b print:border-black text-right w-[140px]">Mutasi (Rp)</th>
+                  <th className="px-4 py-3 border-b print:border-black">Lawan Akun</th>
+                  <th className="px-4 py-3 border-b print:border-black text-right w-[140px]">Debet (Rp)</th>
+                  <th className="px-4 py-3 border-b print:border-black text-right w-[140px]">Kredit (Rp)</th>
                   <th className="px-4 py-3 border-b print:border-black text-right w-[140px]">Saldo (Rp)</th>
                 </tr>
               </thead>
               <tbody>
                 <tr className="bg-gray-50 print:bg-transparent">
-                  <td colSpan={5} className="px-4 py-3 border-b print:border-gray-400 font-bold text-right">SALDO AWAL</td>
+                  <td colSpan={6} className="px-4 py-3 border-b print:border-gray-400 font-bold text-right">SALDO AWAL</td>
                   <td className="px-4 py-3 border-b print:border-gray-400 text-right font-bold text-indigo-700 print:text-black">{formatCurrency(data.saldoAwal)}</td>
                 </tr>
 
                 {data.mutasi.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-gray-500 italic border-b print:border-gray-400">
+                    <td colSpan={7} className="px-4 py-8 text-center text-gray-500 italic border-b print:border-gray-400">
                       Tidak ada pergerakan transaksi pada akun ini di periode yang dipilih.
                     </td>
                   </tr>
@@ -203,7 +206,10 @@ export default function LaporanBukuBesarPage() {
                         {row.rekeningLawan}
                       </td>
                       <td className="px-4 py-3 border-b print:border-gray-400 text-right font-medium text-gray-800 print:text-black">
-                        {formatCurrency(row.mutasi)}
+                        {formatCurrency(row.debit)}
+                      </td>
+                      <td className="px-4 py-3 border-b print:border-gray-400 text-right font-medium text-gray-800 print:text-black">
+                        {formatCurrency(row.kredit)}
                       </td>
                       <td className="px-4 py-3 border-b print:border-gray-400 text-right font-semibold text-indigo-700 print:text-black">
                         {formatCurrency(row.saldo)}
@@ -213,7 +219,7 @@ export default function LaporanBukuBesarPage() {
                 )}
 
                 <tr className="bg-indigo-50/50 print:bg-gray-100 font-bold">
-                  <td className="px-4 py-4 border-t-2 border-indigo-200 print:border-black text-right" colSpan={5}>
+                  <td className="px-4 py-4 border-t-2 border-indigo-200 print:border-black text-right" colSpan={6}>
                     SALDO AKHIR AKUN
                   </td>
                   <td className="px-4 py-4 border-t-2 border-indigo-200 print:border-black text-right text-lg text-indigo-700 print:text-black">

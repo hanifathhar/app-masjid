@@ -71,6 +71,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Rekening Asal dan Tujuan tidak boleh sama" }, { status: 400 });
     }
 
+    const rekeningAsal = await prisma.rekening.findUnique({ where: { id: rekeningId } });
+    const rekeningTujuan = await prisma.rekening.findUnique({ where: { id: rekeningTujuanId } });
+
+    if (!rekeningAsal || !rekeningAsal.akunId || !rekeningTujuan || !rekeningTujuan.akunId) {
+      return NextResponse.json({ error: "Rekening kas asal atau tujuan belum terhubung dengan Akun Keuangan (COA). Silakan atur di Master Data > Rekening." }, { status: 400 });
+    }
+
     // Dapatkan Periode Anggaran yang Aktif
     const periodeAktif = await prisma.periodeAnggaran.findFirst({
       where: { masjidId: currentUser.masjidId, aktif: true }
@@ -117,6 +124,22 @@ export async function POST(req: Request) {
         penggunaId: currentUser.id,
         rekeningId,
         rekeningTujuanId,
+        detail: {
+          create: [
+            {
+              akunId: rekeningTujuan.akunId, // Kas Tujuan (Debit)
+              uraian,
+              debit: parseFloat(total),
+              kredit: 0
+            },
+            {
+              akunId: rekeningAsal.akunId, // Kas Asal (Kredit)
+              uraian,
+              debit: 0,
+              kredit: parseFloat(total)
+            }
+          ]
+        }
       }
     });
 

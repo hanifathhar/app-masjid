@@ -33,60 +33,95 @@ export async function GET(req: Request) {
     const endDate = new Date(endDateStr);
     endDate.setHours(23, 59, 59, 999);
 
+    const targetAkun = await prisma.akun.findUnique({ where: { id: akunId }});
+    if (!targetAkun) {
+      return NextResponse.json({ error: "Akun tidak ditemukan" }, { status: 404 });
+    }
+
+    let isDebitNormal = targetAkun.saldoNormal === "DEBIT" || targetAkun.saldoNormal === "DEBET";
+    if (!targetAkun.saldoNormal) {
+      isDebitNormal = targetAkun.jenis === "ASET" || targetAkun.jenis === "BELANJA";
+    }
+
     // Hitung Saldo Awal (total transaksi untuk akun ini sebelum startDate)
-    const saldoAwalAggr = await prisma.transaksi.aggregate({
-      _sum: { total: true },
+    const saldoAwalAggr = await prisma.detailTransaksi.aggregate({
+      _sum: { debit: true, kredit: true },
       where: {
-        masjidId: currentUser.masjidId,
         akunId: akunId,
-        tanggal: { lt: startDate },
-        status: "POSTING"
+        transaksi: {
+          masjidId: currentUser.masjidId,
+          tanggal: { lt: startDate },
+          status: "POSTING"
+        }
       }
     });
     
-    // Asumsi penyederhanaan: Semua transaksi pada akun tsb akan menambah saldo akumulasinya
-    // (Misal: Akun Beban Listrik akan terus bertambah seiring banyaknya pengeluaran listrik)
-    let saldoAwal = Number(saldoAwalAggr._sum.total || 0);
-
-    // Ambil mutasi berjalan
-    const mutasi = await prisma.transaksi.findMany({
+    // Ambil saldo awal dari tabel Rekening yang nyangkut ke Akun ini (bila ada, misal Kas)
+    const rekeningAggr = await prisma.rekening.aggregate({
+      _sum: { saldoAwal: true },
       where: {
         masjidId: currentUser.masjidId,
+        akunId: akunId
+      }
+    });
+    let rekeningSaldoAwal = Number(rekeningAggr._sum.saldoAwal || 0);
+
+    let totalDebitAwal = Number(saldoAwalAggr._sum.debit || 0);
+    let totalKreditAwal = Number(saldoAwalAggr._sum.kredit || 0);
+    
+    let saldoAwalTrans = isDebitNormal ? (totalDebitAwal - totalKreditAwal) : (totalKreditAwal - totalDebitAwal);
+    let saldoAwal = rekeningSaldoAwal + saldoAwalTrans;
+
+    // Ambil mutasi berjalan
+    const mutasi = await prisma.detailTransaksi.findMany({
+      where: {
         akunId: akunId,
-        tanggal: { gte: startDate, lte: endDate },
-        status: "POSTING"
+        transaksi: {
+          masjidId: currentUser.masjidId,
+          tanggal: { gte: startDate, lte: endDate },
+          status: "POSTING"
+        }
+      },
+      include: {
+        transaksi: {
+          include: {
+            rekening: { select: { nama: true } },
+            rekeningTujuan: { select: { nama: true } }
+          }
+        }
       },
       orderBy: [
-        { tanggal: 'asc' },
+        { transaksi: { tanggal: 'asc' } },
         { id: 'asc' }
-      ],
-      include: {
-        rekening: { select: { nama: true } },
-      }
+      ]
     });
 
     let runningSaldo = saldoAwal;
-    const formattedMutasi = mutasi.map(trx => {
-      const val = Number(trx.total);
+    const formattedMutasi = mutasi.map(detail => {
+      const trx = detail.transaksi;
+      const debit = Number(detail.debit);
+      const kredit = Number(detail.kredit);
       
-      // Untuk Penyesuaian KOREKSI_KURANG, jika ini akun pendapatan, harusnya ngurangi
-      // Tapi karena ini sistem disederhanakan, kita asumsikan semua bernilai mutasi positif
-      // kecuali jika di kemudian hari kita tambahkan field debit/kredit spesifik.
-      // Jika jenis transaksi adalah penyesuaian (dan koreksi kurang), mungkin bisa kita anggap negatif.
-      let mutasiVal = val;
-      if (trx.jenis === 'PENYESUAIAN' && trx.uraian.toLowerCase().includes('kurang')) {
-        mutasiVal = -val;
-      }
-      
+      let mutasiVal = isDebitNormal ? (debit - kredit) : (kredit - debit);
       runningSaldo += mutasiVal;
 
+      let rekeningLawan = "-";
+      if (trx.jenis === "PENERIMAAN" || trx.jenis === "PENGELUARAN" || trx.jenis === "PENYESUAIAN") {
+        rekeningLawan = trx.rekening?.nama || "-";
+      } else if (trx.jenis === "TRANSFER") {
+        // Untuk transfer, lawan kas tergantung dari mana detail ini berasal
+        rekeningLawan = `${trx.rekening?.nama || '-'} -> ${trx.rekeningTujuan?.nama || '-'}`;
+      }
+
       return {
-        id: trx.id,
+        id: detail.id,
         tanggal: trx.tanggal,
         nomor: trx.nomor,
-        uraian: trx.uraian,
-        rekeningLawan: trx.rekening?.nama || "-",
+        uraian: detail.uraian,
+        rekeningLawan: rekeningLawan,
         jenis: trx.jenis,
+        debit: debit,
+        kredit: kredit,
         mutasi: mutasiVal,
         saldo: runningSaldo
       };

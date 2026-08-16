@@ -70,6 +70,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Tanggal, Rekening, Akun Keuangan, Uraian, dan Total wajib diisi" }, { status: 400 });
     }
 
+    const rekening = await prisma.rekening.findUnique({ where: { id: rekeningId } });
+    if (!rekening || !rekening.akunId) {
+      return NextResponse.json({ error: "Rekening kas belum terhubung dengan Akun Keuangan (COA). Silakan atur di Master Data > Rekening." }, { status: 400 });
+    }
+
     // Dapatkan Periode Anggaran yang Aktif
     const periodeAktif = await prisma.periodeAnggaran.findFirst({
       where: { masjidId: currentUser.masjidId, aktif: true }
@@ -119,6 +124,22 @@ export async function POST(req: Request) {
         kegiatanId: kegiatanId || null,
         donaturId: donaturId || null,
         akunId,
+        detail: {
+          create: [
+            {
+              akunId: rekening.akunId, // Kas (Debit)
+              uraian,
+              debit: parseFloat(total),
+              kredit: 0
+            },
+            {
+              akunId, // Pendapatan (Kredit)
+              uraian,
+              debit: 0,
+              kredit: parseFloat(total)
+            }
+          ]
+        }
       }
     });
 

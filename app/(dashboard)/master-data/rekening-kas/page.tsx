@@ -20,11 +20,20 @@ type Rekening = {
   nomorRekening: string | null;
   namaBank: string | null;
   saldoAwal: number;
+  akunId: string | null;
   status: string;
+};
+
+type Akun = {
+  id: string;
+  kode: string;
+  nama: string;
+  jenis: string;
 };
 
 export default function RekeningKasPage() {
   const [data, setData] = useState<Rekening[]>([]);
+  const [akunList, setAkunList] = useState<Akun[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   
@@ -43,18 +52,25 @@ export default function RekeningKasPage() {
     nomorRekening: "",
     namaBank: "",
     saldoAwal: 0,
+    akunId: "",
     status: "AKTIF"
   });
 
   const fetchData = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/master-data/rekening-kas");
-      if (res.ok) {
-        const json = await res.json();
-        setData(json.data || []);
+      const [resRek, resAkun] = await Promise.all([
+        fetch("/api/master-data/rekening-kas"),
+        fetch("/api/master-data/akun-keuangan")
+      ]);
+      if (resRek.ok && resAkun.ok) {
+        const jsonRek = await resRek.json();
+        const jsonAkun = await resAkun.json();
+        setData(jsonRek.data || []);
+        // Hanya ambil akun ASET untuk KAS
+        setAkunList((jsonAkun.data || []).filter((a: Akun) => a.jenis === "ASET"));
       } else {
-        toast.error("Gagal mengambil data rekening");
+        toast.error("Gagal mengambil data");
       }
     } catch (error) {
       toast.error("Terjadi kesalahan jaringan");
@@ -77,6 +93,7 @@ export default function RekeningKasPage() {
       nomorRekening: "",
       namaBank: "",
       saldoAwal: 0,
+      akunId: "",
       status: "AKTIF"
     });
     setIsModalOpen(true);
@@ -92,6 +109,7 @@ export default function RekeningKasPage() {
       nomorRekening: item.nomorRekening || "",
       namaBank: item.namaBank || "",
       saldoAwal: Number(item.saldoAwal) || 0,
+      akunId: item.akunId || "",
       status: item.status
     });
     setIsModalOpen(true);
@@ -359,16 +377,30 @@ export default function RekeningKasPage() {
                 <Input type="number" min="0" value={formData.saldoAwal} onChange={e => setFormData({...formData, saldoAwal: Number(e.target.value)})} placeholder="0" />
               </div>
               <div className="space-y-2">
-                <Label>Status</Label>
+                <Label>Akun Keuangan (COA)</Label>
                 <select 
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
-                  value={formData.status} 
-                  onChange={e => setFormData({...formData, status: e.target.value})}
+                  value={formData.akunId || ""} 
+                  onChange={e => setFormData({...formData, akunId: e.target.value})}
                 >
-                  <option value="AKTIF">Aktif</option>
-                  <option value="NONAKTIF">Nonaktif</option>
+                  <option value="">Pilih Akun Kas...</option>
+                  {akunList.map((akun) => (
+                    <option key={akun.id} value={akun.id}>{akun.kode} - {akun.nama}</option>
+                  ))}
                 </select>
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Status</Label>
+              <select 
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
+                value={formData.status} 
+                onChange={e => setFormData({...formData, status: e.target.value})}
+              >
+                <option value="AKTIF">Aktif</option>
+                <option value="NONAKTIF">Nonaktif</option>
+              </select>
             </div>
 
             <div className="pt-4 flex justify-end gap-2 border-t mt-6">

@@ -23,7 +23,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     const resolvedParams = await params;
     const { id } = resolvedParams;
     const body = await req.json();
-    const { kode, nama, jenis, nomorRekening, namaBank, saldoAwal, status } = body;
+    const { kode, nama, jenis, nomorRekening, namaBank, saldoAwal, akunId, status } = body;
 
     const existing = await prisma.rekening.findUnique({ where: { id } });
     if (!existing || existing.masjidId !== currentUser.masjidId) {
@@ -48,6 +48,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
         nomorRekening: nomorRekening || null,
         namaBank: namaBank || null,
         saldoAwal: saldoAwal || 0,
+        akunId: akunId || null,
         status
       }
     });

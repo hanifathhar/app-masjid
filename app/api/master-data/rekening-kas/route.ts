@@ -37,7 +37,7 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const { kode, nama, jenis, nomorRekening, namaBank, saldoAwal, status } = body;
+    const { kode, nama, jenis, nomorRekening, namaBank, saldoAwal, akunId, status } = body;
 
     if (!nama || !jenis) {
       return NextResponse.json({ error: "Nama dan jenis wajib diisi" }, { status: 400 });
@@ -74,6 +74,7 @@ export async function POST(req: Request) {
         nomorRekening: nomorRekening || null,
         namaBank: namaBank || null,
         saldoAwal: saldoAwal || 0,
+        akunId: akunId || null,
         status: status || "AKTIF",
         masjidId: currentUser.masjidId
       }

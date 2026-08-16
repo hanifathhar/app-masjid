@@ -200,6 +200,7 @@ model Akun {
   anggaran        Anggaran[]
   detailTransaksi DetailTransaksi[]
   transaksi       Transaksi[]
+  rekening        Rekening[]
 
   @@unique([masjidId, kode])
   @@index([masjidId])
@@ -252,6 +253,9 @@ model Rekening {
   namaBank        String?
 
   saldoAwal       Decimal       @default(0) @db.Decimal(18, 2)
+
+  akunId          String?
+  akun            Akun?         @relation(fields: [akunId], references: [id])
 
   status          StatusAktif   @default(AKTIF)
 

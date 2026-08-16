@@ -1,0 +1,469 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ======================================================
+// ENUM
+// ======================================================
+
+enum StatusAktif {
+  AKTIF
+  NONAKTIF
+}
+
+enum JenisKelamin {
+  L
+  P
+}
+
+enum JenisAkun {
+  ASET
+  KEWAJIBAN
+  DANA
+  PENDAPATAN
+  BELANJA
+}
+
+enum JenisRekening {
+  KAS
+  BANK
+  E_WALLET
+}
+
+enum JenisTransaksi {
+  PENERIMAAN
+  PENGELUARAN
+  TRANSFER
+  PENYESUAIAN
+}
+
+enum MetodePembayaran {
+  TUNAI
+  TRANSFER
+  QRIS
+  E_WALLET
+  LAINNYA
+}
+
+enum StatusTransaksi {
+  DRAFT
+  POSTING
+  BATAL
+}
+
+enum JenisSumberDana {
+  INFAQ
+  SEDEKAH
+  ZAKAT
+  WAKAF
+  DONASI
+  BANTUAN
+  HIBAH
+  USAHA
+  LAINNYA
+}
+
+enum JenisAset {
+  TANAH
+  BANGUNAN
+  KENDARAAN
+  ELEKTRONIK
+  PERALATAN
+  INVENTARIS
+  LAINNYA
+}
+
+// ======================================================
+// MASJID
+// ======================================================
+
+model Masjid {
+  id              String       @id @default(cuid())
+  kode            String       @unique
+  nama            String
+  alamat          String?
+  desa            String?
+  kecamatan       String?
+  kabupaten       String?
+  provinsi        String?
+  kodePos         String?
+  telepon         String?
+  email           String?
+  website         String?
+  logo            String?
+
+  status          StatusAktif  @default(AKTIF)
+
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  pengguna        Pengguna[]
+  periode         PeriodeAnggaran[]
+  akun            Akun[]
+  sumberDana      SumberDana[]
+  rekening        Rekening[]
+  kegiatan        Kegiatan[]
+  transaksi       Transaksi[]
+  aset            Aset[]
+  donatur         Donatur[]
+}
+
+// ======================================================
+// PENGGUNA
+// ======================================================
+
+model Pengguna {
+  id              String       @id @default(cuid())
+
+  masjidId        String
+  masjid          Masjid       @relation(fields: [masjidId], references: [id])
+
+  username        String
+  password        String
+  nama            String
+  email           String?
+  noHp            String?
+
+  role            String       // ADMIN, BENDAHARA, KETUA, SEKRETARIS, PENGURUS
+
+  status          StatusAktif  @default(AKTIF)
+
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  transaksi       Transaksi[]
+
+  @@unique([masjidId, username])
+  @@index([masjidId])
+}
+
+// ======================================================
+// PERIODE / TAHUN ANGGARAN
+// ======================================================
+
+model PeriodeAnggaran {
+  id              String       @id @default(cuid())
+
+  masjidId        String
+  masjid          Masjid       @relation(fields: [masjidId], references: [id])
+
+  tahun           Int
+  nama            String?
+
+  tanggalMulai    DateTime
+  tanggalSelesai  DateTime
+
+  aktif           Boolean      @default(false)
+
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  anggaran        Anggaran[]
+  transaksi       Transaksi[]
+
+  @@unique([masjidId, tahun])
+  @@index([masjidId])
+}
+
+// ======================================================
+// AKUN KEUANGAN / COA
+// ======================================================
+
+model Akun {
+  id              String       @id @default(cuid())
+
+  masjidId        String
+  masjid          Masjid       @relation(fields: [masjidId], references: [id])
+
+  kode            String
+  nama            String
+
+  jenis           JenisAkun
+
+  parentId        String?
+  parent          Akun?        @relation("AkunParent", fields: [parentId], references: [id])
+  children        Akun[]       @relation("AkunParent")
+
+  saldoNormal     String?      // DEBIT / KREDIT
+
+  status          StatusAktif  @default(AKTIF)
+
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  anggaran        Anggaran[]
+  detailTransaksi DetailTransaksi[]
+  transaksi       Transaksi[]
+
+  @@unique([masjidId, kode])
+  @@index([masjidId])
+  @@index([parentId])
+}
+
+// ======================================================
+// SUMBER DANA
+// ======================================================
+
+model SumberDana {
+  id              String          @id @default(cuid())
+
+  masjidId        String
+  masjid          Masjid          @relation(fields: [masjidId], references: [id])
+
+  kode            String
+  nama            String
+  jenis           JenisSumberDana
+
+  keterangan      String?
+
+  status          StatusAktif     @default(AKTIF)
+
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  transaksi       Transaksi[]
+
+  @@unique([masjidId, kode])
+  @@index([masjidId])
+}
+
+// ======================================================
+// REKENING / KAS
+// ======================================================
+
+model Rekening {
+  id              String        @id @default(cuid())
+
+  masjidId        String
+  masjid          Masjid        @relation(fields: [masjidId], references: [id])
+
+  kode            String
+  nama            String
+
+  jenis           JenisRekening
+
+  nomorRekening   String?
+  namaBank        String?
+
+  saldoAwal       Decimal       @default(0) @db.Decimal(18, 2)
+
+  status          StatusAktif   @default(AKTIF)
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  transaksiAsal       Transaksi[] @relation("TransaksiRekeningAsal")
+  transaksiTujuan     Transaksi[] @relation("TransaksiRekeningTujuan")
+
+  @@unique([masjidId, kode])
+  @@index([masjidId])
+}
+
+// ======================================================
+// KEGIATAN
+// ======================================================
+
+model Kegiatan {
+  id              String       @id @default(cuid())
+
+  masjidId        String
+  masjid          Masjid       @relation(fields: [masjidId], references: [id])
+
+  kode            String
+  nama            String
+
+  keterangan      String?
+
+  status          StatusAktif  @default(AKTIF)
+
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  anggaran        Anggaran[]
+  transaksi       Transaksi[]
+
+  @@unique([masjidId, kode])
+  @@index([masjidId])
+}
+
+// ======================================================
+// ANGGARAN
+// ======================================================
+
+model Anggaran {
+  id              String       @id @default(cuid())
+
+  periodeId       String
+  periode         PeriodeAnggaran @relation(fields: [periodeId], references: [id])
+
+  akunId          String
+  akun            Akun         @relation(fields: [akunId], references: [id])
+
+  kegiatanId      String?
+  kegiatan        Kegiatan?    @relation(fields: [kegiatanId], references: [id])
+
+  anggaran        Decimal      @db.Decimal(18, 2)
+
+  keterangan      String?
+
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([periodeId])
+  @@index([akunId])
+  @@index([kegiatanId])
+}
+
+// ======================================================
+// DONATUR
+// ======================================================
+
+model Donatur {
+  id              String       @id @default(cuid())
+
+  masjidId        String
+  masjid          Masjid       @relation(fields: [masjidId], references: [id])
+
+  kode            String
+  nama            String
+  alamat          String?
+  noHp            String?
+  email           String?
+
+  anonim          Boolean      @default(false)
+
+  status          StatusAktif  @default(AKTIF)
+
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  transaksi       Transaksi[]
+
+  @@unique([masjidId, kode])
+  @@index([masjidId])
+}
+
+// ======================================================
+// TRANSAKSI
+// ======================================================
+
+model Transaksi {
+  id              String             @id @default(cuid())
+
+  masjidId        String
+  masjid          Masjid             @relation(fields: [masjidId], references: [id])
+
+  periodeId       String
+  periode         PeriodeAnggaran    @relation(fields: [periodeId], references: [id])
+
+  rekeningId      String
+  rekening        Rekening           @relation("TransaksiRekeningAsal", fields: [rekeningId], references: [id])
+
+  rekeningTujuanId String?
+  rekeningTujuan   Rekening?         @relation("TransaksiRekeningTujuan", fields: [rekeningTujuanId], references: [id])
+
+  sumberDanaId    String?
+  sumberDana      SumberDana?        @relation(fields: [sumberDanaId], references: [id])
+
+  kegiatanId      String?
+  kegiatan        Kegiatan?          @relation(fields: [kegiatanId], references: [id])
+
+  donaturId       String?
+  donatur         Donatur?           @relation(fields: [donaturId], references: [id])
+
+  penggunaId      String?
+  pengguna        Pengguna?          @relation(fields: [penggunaId], references: [id])
+
+  akunId          String?
+  akun            Akun?              @relation(fields: [akunId], references: [id])
+
+  nomor           String
+  tanggal         DateTime
+
+  jenis           JenisTransaksi
+  metode          MetodePembayaran
+
+  uraian          String
+
+  total           Decimal            @db.Decimal(18, 2)
+
+  status          StatusTransaksi    @default(POSTING)
+
+  buktiTransaksi  String?
+  catatan         String?
+
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  detail          DetailTransaksi[]
+
+  @@unique([masjidId, nomor])
+  @@index([masjidId])
+  @@index([tanggal])
+  @@index([periodeId])
+  @@index([rekeningId])
+  @@index([sumberDanaId])
+  @@index([kegiatanId])
+}
+
+// ======================================================
+// DETAIL TRANSAKSI
+// ======================================================
+
+model DetailTransaksi {
+  id              String       @id @default(cuid())
+
+  transaksiId     String
+  transaksi       Transaksi    @relation(fields: [transaksiId], references: [id], onDelete: Cascade)
+
+  akunId          String
+  akun            Akun         @relation(fields: [akunId], references: [id])
+
+  uraian          String?
+
+  debit           Decimal      @default(0) @db.Decimal(18, 2)
+  kredit          Decimal      @default(0) @db.Decimal(18, 2)
+
+  createdAt       DateTime     @default(now())
+
+  @@index([transaksiId])
+  @@index([akunId])
+}
+
+// ======================================================
+// ASET MASJID
+// ======================================================
+
+model Aset {
+  id              String       @id @default(cuid())
+
+  masjidId        String
+  masjid          Masjid       @relation(fields: [masjidId], references: [id])
+
+  kode            String
+  nama            String
+
+  jenis           JenisAset
+
+  tanggalPerolehan DateTime?
+  nilaiPerolehan  Decimal      @default(0) @db.Decimal(18, 2)
+
+  lokasi          String?
+  kondisi         String?
+
+  keterangan      String?
+
+  status          StatusAktif  @default(AKTIF)
+
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@unique([masjidId, kode])
+  @@index([masjidId])
+}

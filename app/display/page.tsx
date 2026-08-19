@@ -175,23 +175,25 @@ export default function PublicDisplayPage() {
               <span className="text-xs text-gray-400">Live Update</span>
             </div>
           </div>
-          <div className="flex-1 p-6 overflow-hidden flex flex-col gap-4">
+          <div className="flex-1 p-6 overflow-hidden relative">
             {data.transaksiTerakhir.length === 0 ? (
-              <div className="flex-1 flex items-center justify-center text-gray-500 text-xl">
+              <div className="flex h-full items-center justify-center text-gray-500 text-xl">
                 Belum ada transaksi bulan ini.
               </div>
             ) : (
-              data.transaksiTerakhir.map((trx, index) => (
-                <div key={trx.id} className={`flex justify-between items-center p-5 rounded-2xl border ${trx.jenis === 'PENERIMAAN' ? 'bg-emerald-950/20 border-emerald-900/30' : 'bg-rose-950/20 border-rose-900/30'}`}>
-                  <div>
-                    <p className="text-gray-400 text-sm font-medium mb-1">{formatTanggal(trx.tanggal)}</p>
-                    <p className="text-lg font-bold text-gray-200 line-clamp-1">{trx.uraian}</p>
+              <div className="animate-marquee-up flex flex-col gap-4 pb-4">
+                {data.transaksiTerakhir.map((trx, index) => (
+                  <div key={trx.id} className={`flex justify-between items-center p-5 rounded-2xl border ${trx.jenis === 'PENERIMAAN' ? 'bg-emerald-950/20 border-emerald-900/30' : 'bg-rose-950/20 border-rose-900/30'}`}>
+                    <div>
+                      <p className="text-gray-400 text-sm font-medium mb-1">{formatTanggal(trx.tanggal)}</p>
+                      <p className="text-lg font-bold text-gray-200 line-clamp-1">{trx.uraian}</p>
+                    </div>
+                    <div className={`text-2xl font-bold font-mono whitespace-nowrap pl-4 ${trx.jenis === 'PENERIMAAN' ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      {trx.jenis === 'PENERIMAAN' ? '+' : '-'} {formatRupiah(trx.total)}
+                    </div>
                   </div>
-                  <div className={`text-2xl font-bold font-mono whitespace-nowrap pl-4 ${trx.jenis === 'PENERIMAAN' ? 'text-emerald-400' : 'text-rose-400'}`}>
-                    {trx.jenis === 'PENERIMAAN' ? '+' : '-'} {formatRupiah(trx.total)}
-                  </div>
-                </div>
-              ))
+                ))}
+              </div>
             )}
           </div>
         </div>
@@ -224,6 +226,19 @@ export default function PublicDisplayPage() {
         }
         .animate-marquee {
           animation: marquee 30s linear infinite;
+        }
+        @keyframes marquee-up {
+          0% { top: 100%; transform: translateY(0); }
+          100% { top: 0; transform: translateY(-100%); }
+        }
+        .animate-marquee-up {
+          position: absolute;
+          left: 1.5rem;
+          right: 1.5rem;
+          animation: marquee-up 15s linear infinite;
+        }
+        .animate-marquee-up:hover {
+          animation-play-state: paused;
         }
       `}} />
     </div>

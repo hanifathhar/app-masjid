@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { Loader2, TrendingUp, TrendingDown, Wallet, ArrowRightLeft } from "lucide-react";
+import Link from "next/link";
+import { Loader2, TrendingUp, TrendingDown, Wallet, ArrowRightLeft, Monitor } from "lucide-react";
 import { toast } from "sonner";
 import {
   BarChart,
@@ -91,9 +92,19 @@ export default function DashboardPage() {
     <div className="p-6 md:p-8 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       
       {/* Header section */}
-      <div>
-        <h1 className="text-3xl font-bold text-gray-800 tracking-tight">Ikhtisar Keuangan</h1>
-        <p className="text-gray-500 mt-1">Ringkasan kondisi keuangan masjid dan tren transaksi 6 bulan terakhir.</p>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-800 tracking-tight">Ikhtisar Keuangan</h1>
+          <p className="text-gray-500 mt-1">Ringkasan kondisi keuangan masjid dan tren transaksi 6 bulan terakhir.</p>
+        </div>
+        <Link 
+          href="/display" 
+          target="_blank"
+          className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-medium transition-colors shadow-sm w-fit"
+        >
+          <Monitor size={20} />
+          <span>Buka Display</span>
+        </Link>
       </div>
 
       {/* Summary Cards */}

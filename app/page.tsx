@@ -90,7 +90,7 @@ export default function LoginPage() {
       {/* BACKGROUND BLURRED */}
       <div className="absolute inset-0 z-0">
         <Image
-          src="/images/bg-masjid.png"
+          src="/images/bg_back.jpg"
           alt="Latar Belakang Masjid"
           fill
           priority
@@ -112,13 +112,13 @@ export default function LoginPage() {
         <div className="relative w-full md:w-[70%] h-64 md:h-auto min-h-[45px]">
           <Image
             src="/images/bg-masjid.png"
-            alt="Masjid Agung Syahrun Nur"
+            alt="Mosque"
             fill
             className="object-cover"
             priority
             unoptimized
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/10 p-10 flex flex-col justify-end pb-12">
+          <div className="absolute inset-0 bg-black/30 p-10 flex flex-col justify-center">
             {/* Logo */}
             <div className="w-[72px] h-[72px] bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center mb-6 shadow-lg border border-white/30 overflow-hidden">
               <Image
@@ -130,16 +130,6 @@ export default function LoginPage() {
                 priority
                 unoptimized
               />
-            </div>
-            
-            {/* Text Informasi Masjid */}
-            <div>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight drop-shadow-md leading-tight">
-                Masjid Agung<br />Syahrun Nur
-              </h2>
-              <p className="text-emerald-100 font-medium mt-2 text-sm sm:text-base drop-shadow">
-                Pusat Perkantoran Pemerintahan<br />Kabupaten Tapanuli Selatan
-              </p>
             </div>
           </div>
         </div>

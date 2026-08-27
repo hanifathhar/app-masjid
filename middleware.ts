@@ -4,7 +4,7 @@ import type { NextRequest } from "next/server";
 const JWT_SECRET = process.env.JWT_SECRET || "rahasia-super-aman";
 
 // Route yang tidak memerlukan autentikasi
-const publicRoutes = ["/login", "/unauthorized"];
+const publicRoutes = ["/login", "/unauthorized", "/display"];
 
 // Route yang hanya bisa diakses admin
 const adminOnlyRoutes = ["/master-data"];

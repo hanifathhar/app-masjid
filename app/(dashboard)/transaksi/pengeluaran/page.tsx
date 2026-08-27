@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
+import { CustomPagination } from "@/components/CustomPagination";
 
 type Transaksi = {
   id: string;
@@ -28,6 +29,8 @@ export default function PengeluaranPage() {
   const [submitting, setSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   // Options for Dropdowns
   const [rekeningOpts, setRekeningOpts] = useState<OptionData[]>([]);
@@ -52,6 +55,7 @@ export default function PengeluaranPage() {
       if (res.ok) {
         const json = await res.json();
         setData(json.data || []);
+        setCurrentPage(1);
       } else {
         toast.error("Gagal mengambil data transaksi");
       }
@@ -175,6 +179,9 @@ export default function PengeluaranPage() {
     item.uraian.toLowerCase().includes(searchTerm.toLowerCase()) || 
     item.nomor.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+  const currentData = filteredData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   // VIEW: FORM PENGELUARAN FULL PAGE
   if (isFormOpen) {
@@ -333,7 +340,10 @@ export default function PengeluaranPage() {
                 placeholder="Cari no referensi atau uraian..." 
                 className="pl-9 bg-white"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setCurrentPage(1);
+                }}
               />
             </div>
           </div>
@@ -365,7 +375,7 @@ export default function PengeluaranPage() {
                     </td>
                   </tr>
                 ) : (
-                  filteredData.map((item) => (
+                  currentData.map((item) => (
                     <tr key={item.id} className="hover:bg-red-50/30 transition-colors">
                       <td className="px-6 py-4">
                         <div className="font-medium text-gray-800">
@@ -400,6 +410,14 @@ export default function PengeluaranPage() {
                 )}
               </tbody>
             </table>
+          </div>
+          
+          <div className="py-4 border-t border-gray-100 bg-gray-50/50">
+            <CustomPagination 
+              currentPage={currentPage} 
+              totalPages={totalPages} 
+              onPageChange={setCurrentPage} 
+            />
           </div>
         </div>
       </div>

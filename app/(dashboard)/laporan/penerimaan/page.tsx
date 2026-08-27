@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { CustomPagination } from "@/components/CustomPagination";
 
 type PenerimaanItem = {
   id: string;
@@ -39,6 +40,8 @@ export default function LaporanPenerimaanPage() {
   
   const [data, setData] = useState<PenerimaanData | null>(null);
   const [loading, setLoading] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   useEffect(() => {
     const fetchOptions = async () => {
@@ -76,6 +79,7 @@ export default function LaporanPenerimaanPage() {
       if (res.ok) {
         const json = await res.json();
         setData(json.data);
+        setCurrentPage(1);
       } else {
         toast.error("Gagal menarik data laporan");
       }
@@ -188,8 +192,10 @@ export default function LaporanPenerimaanPage() {
                     </td>
                   </tr>
                 ) : (
-                  data.rincian.map((row) => (
-                    <tr key={row.id} className="hover:bg-gray-50 print:hover:bg-transparent">
+                  data.rincian.map((row, index) => {
+                    const isVisible = index >= (currentPage - 1) * itemsPerPage && index < currentPage * itemsPerPage;
+                    return (
+                    <tr key={row.id} className={`hover:bg-gray-50 print:hover:bg-transparent ${isVisible ? '' : 'hidden print:table-row'}`}>
                       <td className="px-4 py-3 border-b print:border-gray-400 text-gray-600 print:text-black">
                         {formatDate(row.tanggal)}
                       </td>
@@ -209,7 +215,8 @@ export default function LaporanPenerimaanPage() {
                         {formatCurrency(row.total)}
                       </td>
                     </tr>
-                  ))
+                    );
+                  })
                 )}
 
                 <tr className="bg-blue-50/50 print:bg-gray-100 font-bold">
@@ -222,6 +229,16 @@ export default function LaporanPenerimaanPage() {
                 </tr>
               </tbody>
             </table>
+          </div>
+          
+          <div className="print:hidden">
+            {data && data.rincian.length > 0 && (
+              <CustomPagination 
+                currentPage={currentPage} 
+                totalPages={Math.ceil(data.rincian.length / itemsPerPage)} 
+                onPageChange={setCurrentPage} 
+              />
+            )}
           </div>
           
           <div className="hidden print:flex justify-between mt-16 px-12">

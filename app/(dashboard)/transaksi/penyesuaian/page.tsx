@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
+import { CustomPagination } from "@/components/CustomPagination";
 
 type Transaksi = {
   id: string;
@@ -26,6 +27,8 @@ export default function PenyesuaianPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   // Options
   const [rekeningOpts, setRekeningOpts] = useState<OptionData[]>([]);
@@ -48,6 +51,7 @@ export default function PenyesuaianPage() {
       if (res.ok) {
         const json = await res.json();
         setData(json.data || []);
+        setCurrentPage(1);
       } else {
         toast.error("Gagal mengambil data transaksi");
       }
@@ -147,6 +151,9 @@ export default function PenyesuaianPage() {
     item.uraian.toLowerCase().includes(searchTerm.toLowerCase()) || 
     item.nomor.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+  const currentData = filteredData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   // VIEW: FORM PENYESUAIAN FULL PAGE
   if (isFormOpen) {
@@ -294,7 +301,10 @@ export default function PenyesuaianPage() {
                 placeholder="Cari no referensi atau uraian..." 
                 className="pl-9 bg-white"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setCurrentPage(1);
+                }}
               />
             </div>
           </div>
@@ -326,7 +336,7 @@ export default function PenyesuaianPage() {
                     </td>
                   </tr>
                 ) : (
-                  filteredData.map((item) => {
+                  currentData.map((item) => {
                     const isPlus = item.jenisPenyesuaian === 'KOREKSI_TAMBAH';
                     return (
                       <tr key={item.id} className="hover:bg-orange-50/30 transition-colors">
@@ -359,6 +369,14 @@ export default function PenyesuaianPage() {
                 )}
               </tbody>
             </table>
+          </div>
+
+          <div className="py-4 border-t border-gray-100 bg-gray-50/50">
+            <CustomPagination 
+              currentPage={currentPage} 
+              totalPages={totalPages} 
+              onPageChange={setCurrentPage} 
+            />
           </div>
         </div>
       </div>

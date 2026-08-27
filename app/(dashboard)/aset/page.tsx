@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { CustomPagination } from "@/components/CustomPagination";
 
 type Aset = {
   id: string;
@@ -25,6 +26,8 @@ export default function ManajemenAsetPage() {
   const [submitting, setSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   const [formData, setFormData] = useState({
     kode: "",
@@ -148,6 +151,9 @@ export default function ManajemenAsetPage() {
     item.nama.toLowerCase().includes(searchTerm.toLowerCase()) || 
     item.kode.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+  const paginatedData = filteredData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   const totalNilaiAset = data.reduce((sum, item) => sum + Number(item.nilaiPerolehan), 0);
 
@@ -310,7 +316,10 @@ export default function ManajemenAsetPage() {
                 placeholder="Cari kode atau nama aset..." 
                 className="pl-9 bg-white"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setCurrentPage(1);
+                }}
               />
             </div>
           </div>
@@ -335,14 +344,14 @@ export default function ManajemenAsetPage() {
                       </div>
                     </td>
                   </tr>
-                ) : filteredData.length === 0 ? (
+                ) : paginatedData.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-6 py-12 text-center text-gray-500">
                       Belum ada data aset masjid.
                     </td>
                   </tr>
                 ) : (
-                  filteredData.map((item) => (
+                  paginatedData.map((item) => (
                     <tr key={item.id} className="hover:bg-indigo-50/30 transition-colors">
                       <td className="px-6 py-4">
                         <span className="font-mono font-semibold text-gray-700 bg-gray-100 px-2 py-1 rounded text-xs">{item.kode}</span>
@@ -375,6 +384,11 @@ export default function ManajemenAsetPage() {
               </tbody>
             </table>
           </div>
+          <CustomPagination 
+            currentPage={currentPage} 
+            totalPages={totalPages} 
+            onPageChange={setCurrentPage} 
+          />
         </div>
       </div>
     </div>

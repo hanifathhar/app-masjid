@@ -237,35 +237,35 @@ export default function PublicDisplayPage() {
           <div className="bg-emerald-900/60 py-3 text-center border-b border-emerald-800/50">
             <h2 className="text-[#F4C542] font-bold text-xl uppercase tracking-wider">Info Jum'at</h2>
           </div>
-          <div className="flex-1 flex flex-col justify-center p-6 gap-6">
+          <div className="flex-1 flex flex-col p-4 gap-4">
 
-            <div className="flex items-start gap-4">
+            <div className="flex items-center gap-4 bg-[#0D3B2E]/40 p-3 rounded-lg border border-emerald-800/30">
               <div className="bg-emerald-800/80 p-3 rounded-full border border-emerald-700">
-                <Mic size={32} className="text-[#F4C542]" />
+                <Mic size={28} className="text-[#F4C542]" />
               </div>
               <div>
-                <div className="text-[#EAEAEA] text-sm font-semibold tracking-wider uppercase mb-1">MUAZZIN</div>
-                <div className="text-xl font-medium">{data.infoJumat?.muazzin || 'Ust. Ahmad Syukri'}</div>
+                <div className="text-[#EAEAEA] text-xs font-semibold tracking-wider uppercase mb-1">MUAZZIN</div>
+                <div className="text-lg font-medium">{data.infoJumat?.muazzin || 'Ust. Ahmad Syukri'}</div>
               </div>
             </div>
 
-            <div className="flex items-start gap-4">
+            <div className="flex items-center gap-4 bg-[#0D3B2E]/40 p-3 rounded-lg border border-emerald-800/30">
               <div className="bg-emerald-800/80 p-3 rounded-full border border-emerald-700">
-                <User size={32} className="text-[#F4C542]" />
+                <User size={28} className="text-[#F4C542]" />
               </div>
               <div>
-                <div className="text-[#EAEAEA] text-sm font-semibold tracking-wider uppercase mb-1">IMAM</div>
-                <div className="text-xl font-medium">{data.infoJumat?.imam || 'Ust. Muhammad Yusuf'}</div>
+                <div className="text-[#EAEAEA] text-xs font-semibold tracking-wider uppercase mb-1">IMAM</div>
+                <div className="text-lg font-medium">{data.infoJumat?.imam || 'Ust. Muhammad Yusuf'}</div>
               </div>
             </div>
 
-            <div className="flex items-start gap-4">
+            <div className="flex items-center gap-4 bg-[#0D3B2E]/40 p-3 rounded-lg border border-emerald-800/30">
               <div className="bg-emerald-800/80 p-3 rounded-full border border-emerald-700">
-                <BookOpen size={32} className="text-[#F4C542]" />
+                <BookOpen size={28} className="text-[#F4C542]" />
               </div>
               <div>
-                <div className="text-[#EAEAEA] text-sm font-semibold tracking-wider uppercase mb-1">KHATIB</div>
-                <div className="text-xl font-medium">{data.infoJumat?.khatib || 'Ust. H. Abdul Rahman'}</div>
+                <div className="text-[#EAEAEA] text-xs font-semibold tracking-wider uppercase mb-1">KHATIB</div>
+                <div className="text-lg font-medium">{data.infoJumat?.khatib || 'Ust. H. Abdul Rahman'}</div>
               </div>
             </div>
 

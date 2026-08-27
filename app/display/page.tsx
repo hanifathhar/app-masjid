@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
-import { Loader2, TrendingUp, TrendingDown, Wallet, Clock, CalendarDays } from "lucide-react";
+import { Loader2, Mic, User, BookOpen, Clock, CalendarDays, Volume2, Users, ChevronLeft, ChevronRight, Check } from "lucide-react";
 
 type TransaksiTerakhir = {
   id: string;
@@ -18,6 +18,8 @@ type DisplayData = {
   pengeluaranBulanIni: number;
   totalKas: number;
   transaksiTerakhir: TransaksiTerakhir[];
+  pengaturan?: any;
+  infoJumat?: any;
 };
 
 export default function PublicDisplayPage() {
@@ -25,12 +27,33 @@ export default function PublicDisplayPage() {
   const [loading, setLoading] = useState(true);
   const [time, setTime] = useState(new Date());
 
+  // State Jadwal Sholat
+  const [jadwalSholat, setJadwalSholat] = useState<any>(null);
+
+  // State Carousel
+  const [activeSlide, setActiveSlide] = useState(0);
+
   const fetchDisplayData = async () => {
     try {
       const res = await fetch("/api/public/display");
       if (res.ok) {
         const json = await res.json();
         setData(json.data);
+
+        // Fetch Jadwal Sholat if kotaId exists
+        if (json.data?.pengaturan?.kotaIdKemenag) {
+          fetchJadwalSholat(json.data.pengaturan.kotaIdKemenag);
+        } else {
+          // Mock data if no API configured
+          setJadwalSholat({
+            imsak: "04:33",
+            subuh: "04:43",
+            dzuhur: "12:05",
+            ashar: "15:27",
+            maghrib: "18:13",
+            isya: "19:24"
+          });
+        }
       }
     } catch (error) {
       console.error("Gagal mengambil data display", error);
@@ -39,11 +62,29 @@ export default function PublicDisplayPage() {
     }
   };
 
+  const fetchJadwalSholat = async (kotaId: string) => {
+    try {
+      const today = new Date();
+      const year = today.getFullYear();
+      const month = String(today.getMonth() + 1).padStart(2, '0');
+      const day = String(today.getDate()).padStart(2, '0');
+      // Using MyQuran API as it's reliable for Kemenag data without auth
+      const res = await fetch(`https://api.myquran.com/v2/sholat/jadwal/${kotaId}/${year}/${month}/${day}`);
+      if (res.ok) {
+        const json = await res.json();
+        if (json.status && json.data?.jadwal) {
+          setJadwalSholat(json.data.jadwal);
+        }
+      }
+    } catch (error) {
+      console.error("Gagal mengambil jadwal sholat", error);
+    }
+  };
+
   useEffect(() => {
-    // Fetch data pertama kali
     fetchDisplayData();
 
-    // Auto refresh data tiap 60 detik (1 menit)
+    // Auto refresh data tiap 60 detik
     const dataInterval = setInterval(() => {
       fetchDisplayData();
     }, 60000);
@@ -53,9 +94,15 @@ export default function PublicDisplayPage() {
       setTime(new Date());
     }, 1000);
 
+    // Auto rotate slide tiap 10 detik
+    const slideInterval = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % 3);
+    }, 10000);
+
     return () => {
       clearInterval(dataInterval);
       clearInterval(timeInterval);
+      clearInterval(slideInterval);
     };
   }, []);
 
@@ -63,159 +110,323 @@ export default function PublicDisplayPage() {
     return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(value);
   };
 
-  const formatTanggal = (isoString: string) => {
-    return new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date(isoString));
-  };
-
   if (loading && !data) {
     return (
-      <div className="flex flex-col justify-center items-center h-screen bg-gray-950 text-emerald-500">
+      <div className="flex flex-col justify-center items-center h-screen bg-[#0D3B2E] text-[#F4C542]">
         <Loader2 className="w-16 h-16 animate-spin mb-4" />
-        <h2 className="text-2xl font-bold animate-pulse">Memuat Informasi Masjid...</h2>
+        <h2 className="text-2xl font-bold animate-pulse">Memuat Papan Informasi...</h2>
       </div>
     );
   }
 
   if (!data) return null;
 
+  // Format date
   const hari = new Intl.DateTimeFormat('id-ID', { weekday: 'long' }).format(time);
-  const tanggalBulanTahun = new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }).format(time);
+  const masehi = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(time);
   const jam = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(time);
 
+  // Dummy Hijri conversion (For real app, use a library like moment-hijri)
+  const hijri = "24 Dzulqa'dah 1446 H";
+
+  // Helper untuk mencari waktu sholat terdekat
+  const getNextSholat = () => {
+    if (!jadwalSholat) return { id: '', name: '...', time: '--:--' };
+    const currentMinutes = time.getHours() * 60 + time.getMinutes();
+
+    const times = [
+      { id: 'subuh', name: 'SUBUH', time: jadwalSholat.subuh },
+      { id: 'dzuhur', name: 'DZUHUR', time: jadwalSholat.dzuhur },
+      { id: 'ashar', name: 'ASHAR', time: jadwalSholat.ashar },
+      { id: 'maghrib', name: 'MAGHRIB', time: jadwalSholat.maghrib },
+      { id: 'isya', name: 'ISYA', time: jadwalSholat.isya },
+    ];
+
+    for (const sholat of times) {
+      if (!sholat.time || sholat.time === '--:--') continue;
+      const [h, m] = sholat.time.split(':');
+      const sholatMinutes = parseInt(h) * 60 + parseInt(m);
+      if (sholatMinutes > currentMinutes) {
+        return sholat;
+      }
+    }
+    // Jika semua sudah lewat, berarti selanjutnya subuh esok hari
+    return times[0];
+  };
+
+  const nextSholat = getNextSholat();
+
   return (
-    <div className="flex flex-col h-screen bg-gray-500 text-white overflow-hidden font-sans relative">
+    <div className="flex flex-col h-screen bg-[#0D3B2E] text-white font-sans overflow-hidden">
 
-      {/* BACKGROUND IMAGE */}
-      <div className="absolute inset-0 z-0 bg-black flex items-center justify-start">
-        <Image
-          src="/images/bg-masjid.png"
-          alt="Latar Belakang Masjid"
-          fill
-          quality={75}
-          priority
-          className="object-contain object-left brightness-[0.5]"
-        />
-        {/* Overlay gradient untuk memperjelas teks tanpa menutupi gambar terlalu pekat */}
-        <div className="absolute inset-0 bg-gradient-to-b from-gray-950/70 via-transparent to-gray-950/90" />
-      </div>
-
-      {/* HEADER SECTION */}
-      <header className="relative z-10 flex justify-between items-center px-10 py-6 border-b border-gray-800/50 bg-gray-900/60 backdrop-blur-md shadow-lg">
-        <div>
-          <h1 className="text-4xl font-extrabold text-emerald-400 uppercase tracking-widest">{data.namaMasjid}</h1>
-          <p className="text-gray-400 text-lg mt-1">{data.alamatMasjid || "Informasi Transparansi Keuangan Masjid"}</p>
-        </div>
-        <div className="flex items-center gap-8">
-          <div className="flex flex-col items-end">
-            <div className="flex items-center gap-2 text-emerald-300">
-              <CalendarDays size={20} />
-              <span className="text-xl font-medium">{hari}, {tanggalBulanTahun}</span>
-            </div>
-            <div className="flex items-center gap-2 text-white mt-1">
-              <Clock size={28} className="text-emerald-400" />
-              <span className="text-5xl font-bold font-mono tracking-wider">{jam}</span>
-            </div>
+      {/* HEADER */}
+      <header className="flex justify-between items-center px-10 py-5 border-b border-[#F4C542]/20">
+        <div className="flex items-center gap-4">
+          <div className="w-16 h-16 relative bg-white/10 rounded-full flex items-center justify-center overflow-hidden">
+            <img
+              src="/images/logo-masjid.png"
+              alt="Logo Masjid"
+              className="w-full h-full object-contain"
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.style.display = 'none';
+                if (e.currentTarget.parentElement) {
+                  e.currentTarget.parentElement.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#F4C542" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-moon"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+                }
+              }}
+            />
           </div>
+          <div>
+            <h1 className="text-2xl font-bold text-white uppercase tracking-widest">{data.namaMasjid}</h1>
+            <p className="text-[#F4C542] text-sm tracking-widest uppercase">{data.alamatMasjid}</p>
+          </div>
+        </div>
+
+        <div className="flex flex-col items-center">
+          <div className="text-lg font-medium">{hari}, {masehi}</div>
+          <div className="text-[#EAEAEA] text-sm">{hijri}</div>
+        </div>
+
+        <div className="flex flex-col items-end">
+          <div className="text-5xl font-bold font-mono tracking-wider">{jam}</div>
+          <div className="text-xl text-[#F4C542]">WIB</div>
         </div>
       </header>
 
-      {/* MAIN CONTENT */}
-      <main className="relative z-10 flex-1 p-8 grid grid-cols-12 gap-8">
+      {/* MAIN CONTENT 3 COLUMNS */}
+      <main className="flex-1 p-6 grid grid-cols-12 gap-6">
 
-        {/* LEFT COLUMN: SUMMARY CARDS (7 cols) */}
-        <div className="col-span-7 flex flex-col gap-8 justify-center">
-
-          {/* TOTAL KAS */}
-          <div className="bg-gradient-to-br from-emerald-800 to-emerald-950 border border-emerald-700/50 rounded-3xl p-10 shadow-2xl relative overflow-hidden flex items-center justify-between">
-            <div className="absolute -right-10 -bottom-10 opacity-20">
-              <Wallet size={250} />
-            </div>
-            <div className="relative z-10 w-full">
-              <p className="text-emerald-200 text-2xl font-semibold mb-2 uppercase tracking-wide">Total Saldo Kas</p>
-              <h2 className="text-7xl font-extrabold font-mono text-white drop-shadow-lg">
-                {formatRupiah(data.totalKas)}
-              </h2>
-            </div>
+        {/* COL 1: JADWAL SHOLAT (3 Cols) */}
+        <div className="col-span-3 flex flex-col h-full rounded-2xl overflow-hidden border border-emerald-800/50">
+          <div className="bg-emerald-900/60 py-3 text-center border-b border-emerald-800/50">
+            <h2 className="text-[#F4C542] font-bold text-xl uppercase tracking-wider">Jadwal Sholat Hari Ini</h2>
           </div>
-
-          <div className="grid grid-cols-2 gap-8">
-            {/* PENERIMAAN BULAN INI */}
-            <div className="bg-gray-900 border border-gray-800 rounded-3xl p-8 shadow-xl flex flex-col justify-center relative overflow-hidden">
-              <div className="absolute right-4 top-4 p-3 bg-emerald-900/40 rounded-2xl">
-                <TrendingUp size={48} className="text-emerald-400" />
-              </div>
-              <p className="text-gray-400 text-xl font-medium mb-3 uppercase tracking-wider">Penerimaan Bln Ini</p>
-              <h3 className="text-4xl font-bold font-mono text-emerald-400">
-                {formatRupiah(data.penerimaanBulanIni)}
-              </h3>
-            </div>
-
-            {/* PENGELUARAN BULAN INI */}
-            <div className="bg-gray-900 border border-gray-800 rounded-3xl p-8 shadow-xl flex flex-col justify-center relative overflow-hidden">
-              <div className="absolute right-4 top-4 p-3 bg-rose-900/40 rounded-2xl">
-                <TrendingDown size={48} className="text-rose-400" />
-              </div>
-              <p className="text-gray-400 text-xl font-medium mb-3 uppercase tracking-wider">Pengeluaran Bln Ini</p>
-              <h3 className="text-4xl font-bold font-mono text-rose-400">
-                {formatRupiah(data.pengeluaranBulanIni)}
-              </h3>
+          <div className="flex-1 bg-black/20 flex flex-col p-4 gap-3">
+            {[
+              { id: 'imsak', name: 'IMSAK', time: jadwalSholat?.imsak || '--:--' },
+              { id: 'subuh', name: 'SUBUH', time: jadwalSholat?.subuh || '--:--' },
+              { id: 'dzuhur', name: 'DZUHUR', time: jadwalSholat?.dzuhur || '--:--' },
+              { id: 'ashar', name: 'ASHAR', time: jadwalSholat?.ashar || '--:--' },
+              { id: 'maghrib', name: 'MAGHRIB', time: jadwalSholat?.maghrib || '--:--' },
+              { id: 'isya', name: 'ISYA', time: jadwalSholat?.isya || '--:--' },
+            ].map((sholat) => {
+              const isActive = sholat.id === nextSholat.id;
+              return (
+                <div key={sholat.id} className={`flex justify-between items-center p-3 rounded-lg text-xl font-medium ${isActive ? 'bg-[#F4C542] text-[#0D3B2E]' : 'text-white'}`}>
+                  <div className="flex items-center gap-3">
+                    <div className={`w-6 h-6 rounded-full flex items-center justify-center ${isActive ? 'bg-[#0D3B2E]' : 'bg-[#F4C542]'}`}>
+                      {isActive ? <Check size={14} className="text-[#F4C542]" /> : null}
+                    </div>
+                    <span>{sholat.name}</span>
+                  </div>
+                  <span className="font-mono">{sholat.time}</span>
+                </div>
+              );
+            })}
+          </div>
+          <div className="bg-emerald-900/80 py-4 text-center border-t border-emerald-800/50">
+            <div className="flex items-center justify-center gap-2 text-[#F4C542]">
+              <Clock size={20} />
+              <span className="font-semibold text-lg">Sholat Terdekat: {nextSholat.name} ({nextSholat.time})</span>
             </div>
           </div>
         </div>
 
-        {/* RIGHT COLUMN: TRANSAKSI TERAKHIR (5 cols) */}
-        <div className="col-span-5 bg-gray-900 border border-gray-800 rounded-3xl shadow-xl flex flex-col overflow-hidden">
-          <div className="p-6 bg-gray-800/50 border-b border-gray-800 flex justify-between items-center">
-            <h2 className="text-2xl font-bold text-gray-200 uppercase tracking-wide">Mutasi Terakhir</h2>
-            <div className="flex gap-2">
-              <span className="relative flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
-              </span>
-              <span className="text-xs text-gray-400">Live Update</span>
+        {/* COL 2: INFO JUM'AT (3 Cols) */}
+        <div className="col-span-3 flex flex-col h-full rounded-2xl overflow-hidden border border-emerald-800/50 bg-black/20">
+          <div className="bg-emerald-900/60 py-3 text-center border-b border-emerald-800/50">
+            <h2 className="text-[#F4C542] font-bold text-xl uppercase tracking-wider">Info Jum'at</h2>
+          </div>
+          <div className="flex-1 flex flex-col justify-center p-6 gap-6">
+
+            <div className="flex items-start gap-4">
+              <div className="bg-emerald-800/80 p-3 rounded-full border border-emerald-700">
+                <Mic size={32} className="text-[#F4C542]" />
+              </div>
+              <div>
+                <div className="text-[#EAEAEA] text-sm font-semibold tracking-wider uppercase mb-1">MUAZZIN</div>
+                <div className="text-xl font-medium">{data.infoJumat?.muazzin || 'Ust. Ahmad Syukri'}</div>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-4">
+              <div className="bg-emerald-800/80 p-3 rounded-full border border-emerald-700">
+                <User size={32} className="text-[#F4C542]" />
+              </div>
+              <div>
+                <div className="text-[#EAEAEA] text-sm font-semibold tracking-wider uppercase mb-1">IMAM</div>
+                <div className="text-xl font-medium">{data.infoJumat?.imam || 'Ust. Muhammad Yusuf'}</div>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-4">
+              <div className="bg-emerald-800/80 p-3 rounded-full border border-emerald-700">
+                <BookOpen size={32} className="text-[#F4C542]" />
+              </div>
+              <div>
+                <div className="text-[#EAEAEA] text-sm font-semibold tracking-wider uppercase mb-1">KHATIB</div>
+                <div className="text-xl font-medium">{data.infoJumat?.khatib || 'Ust. H. Abdul Rahman'}</div>
+              </div>
+            </div>
+
+          </div>
+          <div className="bg-emerald-900/80 py-4 text-center border-t border-emerald-800/50">
+            <div className="flex items-center justify-center gap-2 text-[#EAEAEA]">
+              <CalendarDays size={20} />
+              <span className="font-medium">{data.infoJumat?.tanggal ? new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(data.infoJumat.tanggal)) : "Jum'at, 23 Mei 2025"}</span>
             </div>
           </div>
-          <div className="flex-1 p-6 overflow-hidden relative">
-            {data.transaksiTerakhir.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-gray-500 text-xl">
-                Belum ada transaksi bulan ini.
-              </div>
-            ) : (
-              <div className="animate-marquee-up flex flex-col gap-4 pb-4">
-                {data.transaksiTerakhir.map((trx, index) => (
-                  <div key={trx.id} className={`flex justify-between items-center p-5 rounded-2xl border ${trx.jenis === 'PENERIMAAN' ? 'bg-emerald-950/20 border-emerald-900/30' : 'bg-rose-950/20 border-rose-900/30'}`}>
-                    <div>
-                      <p className="text-gray-400 text-sm font-medium mb-1">{formatTanggal(trx.tanggal)}</p>
-                      <p className="text-lg font-bold text-gray-200 line-clamp-1">{trx.uraian}</p>
-                    </div>
-                    <div className={`text-2xl font-bold font-mono whitespace-nowrap pl-4 ${trx.jenis === 'PENERIMAAN' ? 'text-emerald-400' : 'text-rose-400'}`}>
-                      {trx.jenis === 'PENERIMAAN' ? '+' : '-'} {formatRupiah(trx.total)}
-                    </div>
+        </div>
+
+        {/* COL 3: ROTATING CONTENT (6 Cols) */}
+        <div 
+          className="col-span-6 rounded-2xl overflow-hidden border-4 border-[#F4C542]/30 relative bg-black/60 bg-cover bg-center bg-no-repeat"
+          style={{ 
+            backgroundImage: 'linear-gradient(rgba(13, 59, 46, 0.8), rgba(7, 36, 26, 0.9)), url(/images/bg_back.jpg)',
+            backgroundBlendMode: 'overlay'
+          }}
+        >
+
+          {/* SLIDE 1: KAS MASJID */}
+          <div className={`absolute inset-0 transition-opacity duration-1000 ${activeSlide === 0 ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}>
+            <div className="h-full flex flex-col p-8">
+              <h2 className="text-[#F4C542] text-2xl font-bold uppercase tracking-wider text-center mb-8">Ringkasan Kas Masjid</h2>
+
+              <div className="flex-1 flex gap-8 items-center justify-center">
+                <div className="bg-[#F4C542] p-8 rounded-2xl text-[#0D3B2E] flex flex-col items-center justify-center border-4 border-yellow-300 shadow-2xl transform -rotate-2">
+                  <div className="text-4xl font-black mb-2">KAS</div>
+                  <div className="text-2xl font-bold">MASJID</div>
+                </div>
+
+                <div className="flex-1 space-y-4">
+                  <div className="flex justify-between items-center border-b border-white/20 pb-2">
+                    <span className="text-lg">Saldo Awal Bulan</span>
+                    <span className="font-mono text-xl">{formatRupiah(data.totalKas - data.penerimaanBulanIni + data.pengeluaranBulanIni)}</span>
                   </div>
-                ))}
+                  <div className="flex justify-between items-center border-b border-white/20 pb-2">
+                    <span className="text-lg">Pemasukan</span>
+                    <span className="font-mono text-xl text-emerald-400">+{formatRupiah(data.penerimaanBulanIni)}</span>
+                  </div>
+                  <div className="flex justify-between items-center border-b border-white/20 pb-2">
+                    <span className="text-lg">Pengeluaran</span>
+                    <span className="font-mono text-xl text-rose-400">-{formatRupiah(data.pengeluaranBulanIni)}</span>
+                  </div>
+                  <div className="flex justify-between items-center bg-[#F4C542] text-[#0D3B2E] p-4 rounded-xl font-bold mt-4">
+                    <span className="text-xl uppercase">Saldo Akhir</span>
+                    <span className="font-mono text-2xl">{formatRupiah(data.totalKas)}</span>
+                  </div>
+                </div>
               </div>
-            )}
+              <div className="text-center mt-6 text-[#EAEAEA] italic">
+                Terima kasih atas infaq dan shodaqoh yang diberikan. Semoga menjadi amal jariyah.
+              </div>
+            </div>
           </div>
+
+          {/* SLIDE 2: QRIS */}
+          <div className={`absolute inset-0 transition-opacity duration-1000 ${activeSlide === 1 ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}>
+            <div className="h-full flex flex-col items-center justify-center p-8 bg-black/20">
+              <h2 className="text-[#F4C542] text-3xl font-bold uppercase tracking-wider text-center mb-2">INFAQ & SHODAQOH</h2>
+              <p className="text-xl mb-6">Scan QRIS di bawah ini</p>
+
+              <div className="bg-white p-4 rounded-3xl w-64 h-64 flex items-center justify-center mb-6 shadow-2xl">
+                {/* Fallback QRIS Image */}
+                {data.pengaturan?.gambarQris ? (
+                  <img
+                    src={data.pengaturan.gambarQris.startsWith('http') || data.pengaturan.gambarQris.startsWith('/')
+                      ? data.pengaturan.gambarQris
+                      : `/${data.pengaturan.gambarQris}`}
+                    alt="QRIS"
+                    className="w-full h-full object-contain"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null; // Prevent infinite loop
+                      const parent = e.currentTarget.parentElement;
+                      if (parent) {
+                        parent.innerHTML = '<div class="text-rose-500 text-center font-bold p-4">Gambar tidak ditemukan.<br/><span class="text-sm text-gray-500 font-normal">Cek link/path di Admin</span></div>';
+                      }
+                    }}
+                  />
+                ) : (
+                  <div className="text-black text-center border-4 border-dashed border-gray-300 w-full h-full flex items-center justify-center rounded-2xl">
+                    Gambar QRIS<br />(Silakan atur di Admin)
+                  </div>
+                )}
+              </div>
+
+              <p className="text-center text-lg italic text-[#EAEAEA]">
+                Semoga Allah menerima amal ibadah kita.<br />Jazakumullahu khairan.
+              </p>
+            </div>
+          </div>
+
+          {/* SLIDE 3: PEMBERITAHUAN */}
+          <div className={`absolute inset-0 transition-opacity duration-1000 ${activeSlide === 2 ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}>
+            <div className="h-full flex flex-col p-8 justify-center items-center bg-black/30">
+              <h2 className="text-[#F4C542] text-3xl font-bold uppercase tracking-widest text-center mb-10 text-shadow">MOHON PERHATIAN</h2>
+
+              <div className="space-y-8 w-full max-w-lg">
+                <div className="flex items-center gap-6 bg-black/40 p-4 rounded-2xl border border-emerald-800/50 backdrop-blur-sm">
+                  <div className="bg-emerald-900 border-2 border-emerald-500 rounded-full w-16 h-16 flex items-center justify-center shrink-0 shadow-lg">
+                    <Volume2 size={32} className="text-white" />
+                  </div>
+                  <div className="text-xl font-medium uppercase tracking-wide leading-relaxed">
+                    Mohon Nonaktifkan HP atau Aktifkan Mode Silent Selama Berada di Dalam Masjid
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-6 bg-black/40 p-4 rounded-2xl border border-emerald-800/50 backdrop-blur-sm">
+                  <div className="bg-emerald-900 border-2 border-emerald-500 rounded-full w-16 h-16 flex items-center justify-center shrink-0 shadow-lg">
+                    <Users size={32} className="text-white" />
+                  </div>
+                  <div className="text-xl font-medium uppercase tracking-wide leading-relaxed">
+                    Mari Kita Isi Shaf Terdepan. Dahulukan yang Utama
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-12 text-[#EAEAEA] italic text-lg bg-black/40 px-6 py-2 rounded-full backdrop-blur-sm">
+                Terima kasih atas perhatian dan kerjasamanya.
+              </div>
+            </div>
+          </div>
+
+          {/* Dots Indicator */}
+          <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-2 z-20">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className={`w-3 h-3 rounded-full transition-all ${activeSlide === i ? 'bg-[#F4C542] w-8' : 'bg-white/50'}`} />
+            ))}
+          </div>
+
         </div>
 
       </main>
 
-      {/* FOOTER TICKER (Opsional running text atau info statis) */}
-      <footer className="relative z-10 bg-emerald-900 py-3 overflow-hidden">
-        <div className="whitespace-nowrap animate-marquee flex items-center">
-          <span className="text-emerald-100 text-xl font-medium mx-4">
-            Marhaban ya Ramadhan! Mari makmurkan masjid kita.
-          </span>
-          <span className="mx-8 text-emerald-400">•</span>
-          <span className="text-emerald-100 text-xl font-medium mx-4">
-            Laporan Keuangan ini bersifat Real-Time dan Transparan (Terbuka untuk Jamaah).
-          </span>
-          <span className="mx-8 text-emerald-400">•</span>
-          <span className="text-emerald-100 text-xl font-medium mx-4">
-            Semoga infaq dan sedekah Bapak/Ibu diterima oleh Allah SWT.
-          </span>
+      {/* FOOTER INFO STATIS */}
+      <footer className="bg-[#07241A] py-3 px-6 flex justify-between items-center text-sm border-t border-[#F4C542]/20">
+        <div className="flex items-center gap-2 text-[#EAEAEA]">
+          <Volume2 size={16} className="text-rose-400" />
+          <span>Mohon menonaktifkan HP atau mengaktifkan mode silent selama berada di dalam masjid.</span>
+        </div>
+        <div className="flex items-center gap-2 text-[#EAEAEA]">
+          <Users size={16} className="text-emerald-400" />
+          <span>Mari kita isi shaf terdepan. Dahulukan yang utama.</span>
         </div>
       </footer>
+
+      {/* RUNNING TEXT (Opsional, mengganti footer statis jika ada teks berjalan di DB) */}
+      {data.pengaturan?.teksBerjalan && (
+        <div className="bg-black py-2 overflow-hidden border-t border-emerald-900">
+          <div className="whitespace-nowrap animate-marquee flex items-center">
+            <span className="text-[#F4C542] text-xl font-medium mx-4">
+              {data.pengaturan.teksBerjalan}
+            </span>
+            <span className="mx-8 text-white">•</span>
+            <span className="text-[#F4C542] text-xl font-medium mx-4">
+              {data.pengaturan.teksBerjalan}
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* CSS untuk efek running text */}
       <style dangerouslySetInnerHTML={{
@@ -225,20 +436,7 @@ export default function PublicDisplayPage() {
           100% { transform: translateX(-100%); }
         }
         .animate-marquee {
-          animation: marquee 30s linear infinite;
-        }
-        @keyframes marquee-up {
-          0% { top: 100%; transform: translateY(0); }
-          100% { top: 0; transform: translateY(-100%); }
-        }
-        .animate-marquee-up {
-          position: absolute;
-          left: 1.5rem;
-          right: 1.5rem;
-          animation: marquee-up 15s linear infinite;
-        }
-        .animate-marquee-up:hover {
-          animation-play-state: paused;
+          animation: marquee 25s linear infinite;
         }
       `}} />
     </div>

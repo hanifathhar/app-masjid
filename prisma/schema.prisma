@@ -112,6 +112,8 @@ model Masjid {
   transaksi       Transaksi[]
   aset            Aset[]
   donatur         Donatur[]
+  infoJumat       InfoJumat[]
+  pengaturanDisplay PengaturanDisplay?
 }
 
 // ======================================================
@@ -470,4 +472,46 @@ model Aset {
 
   @@unique([masjidId, kode])
   @@index([masjidId])
+}
+
+// ======================================================
+// INFO JUM'AT
+// ======================================================
+
+model InfoJumat {
+  id              String       @id @default(cuid())
+
+  masjidId        String
+  masjid          Masjid       @relation(fields: [masjidId], references: [id])
+
+  tanggal         DateTime
+
+  muazzin         String
+  imam            String
+  khatib          String
+
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@unique([masjidId, tanggal])
+  @@index([masjidId])
+}
+
+// ======================================================
+// PENGATURAN DISPLAY
+// ======================================================
+
+model PengaturanDisplay {
+  id              String       @id @default(cuid())
+
+  masjidId        String       @unique
+  masjid          Masjid       @relation(fields: [masjidId], references: [id])
+
+  teksBerjalan    String?
+  gambarQris      String?
+  infoJamaah      String?
+  kotaIdKemenag   String?      // ID Kota untuk API Jadwal Sholat Kemenag/MyQuran
+
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
 }

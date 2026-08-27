@@ -17,6 +17,7 @@ import {
   Settings,
   LogOut,
   X,
+  MonitorPlay,
 } from "lucide-react";
 import {
   ChevronDown,
@@ -134,6 +135,12 @@ export default function Sidebar({
         { label: "Kegiatan", href: "/laporan/kegiatan" },
         { label: "Aset", href: "/laporan/aset" },
       ],
+    },
+    {
+      title: "Pengaturan Display",
+      icon: <MonitorPlay size={18} />,
+      href: "/pengaturan-display",
+      roles: ["ADMIN", "SEKRETARIS"],
     },
   ];
 

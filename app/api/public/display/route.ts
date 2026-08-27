@@ -96,6 +96,32 @@ export async function GET() {
       }
     });
 
+    // 4. Pengaturan Display
+    let pengaturan = null;
+    try {
+      pengaturan = await (prisma as any).pengaturanDisplay.findUnique({
+        where: { masjidId }
+      });
+    } catch (e) {
+      console.warn("Pengaturan Display table might not be ready");
+    }
+
+    // 5. Info Jumat Terdekat
+    let infoJumat = null;
+    try {
+      infoJumat = await (prisma as any).infoJumat.findFirst({
+        where: { 
+          masjidId,
+          tanggal: {
+            gte: new Date(new Date().setHours(0,0,0,0))
+          }
+        },
+        orderBy: { tanggal: 'asc' }
+      });
+    } catch (e) {
+      console.warn("Info Jumat table might not be ready");
+    }
+
     return NextResponse.json({
       data: {
         namaMasjid: masjidInfo.nama,
@@ -103,7 +129,9 @@ export async function GET() {
         penerimaanBulanIni,
         pengeluaranBulanIni,
         totalKas,
-        transaksiTerakhir
+        transaksiTerakhir,
+        pengaturan,
+        infoJumat
       }
     });
 

@@ -84,10 +84,10 @@ export default function PublicDisplayPage() {
   useEffect(() => {
     fetchDisplayData();
 
-    // Auto refresh data tiap 60 detik
+    // Auto refresh data tiap 10 detik agar lebih responsif terhadap perubahan di admin
     const dataInterval = setInterval(() => {
       fetchDisplayData();
-    }, 60000);
+    }, 10000);
 
     // Update jam tiap 1 detik
     const timeInterval = setInterval(() => {
@@ -280,9 +280,9 @@ export default function PublicDisplayPage() {
 
         {/* COL 3: ROTATING CONTENT (6 Cols) */}
         <div 
-          className="col-span-6 rounded-2xl overflow-hidden border-4 border-[#F4C542]/30 relative bg-black/60 bg-cover bg-center bg-no-repeat"
+          className="col-span-6 rounded-2xl overflow-hidden border-4 border-[#F4C542]/30 relative bg-black/40 bg-cover bg-center bg-no-repeat"
           style={{ 
-            backgroundImage: 'linear-gradient(rgba(13, 59, 46, 0.8), rgba(7, 36, 26, 0.9)), url(/images/bg_back.jpg)',
+            backgroundImage: 'linear-gradient(rgba(13, 59, 46, 0.4), rgba(7, 36, 26, 0.6)), url(/images/bg_back.jpg)',
             backgroundBlendMode: 'overlay'
           }}
         >

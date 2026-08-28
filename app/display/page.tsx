@@ -94,10 +94,10 @@ export default function PublicDisplayPage() {
       setTime(new Date());
     }, 1000);
 
-    // Auto rotate slide tiap 10 detik
+    // Auto rotate slide tiap 15 detik
     const slideInterval = setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % 3);
-    }, 10000);
+    }, 15000);
 
     return () => {
       clearInterval(dataInterval);
@@ -155,6 +155,7 @@ export default function PublicDisplayPage() {
   };
 
   const nextSholat = getNextSholat();
+  const isJumat = time.getDay() === 5; // 5 adalah hari Jum'at
 
   return (
     <div className="flex flex-col h-screen bg-[#0D3B2E] text-white font-sans overflow-hidden">
@@ -196,8 +197,8 @@ export default function PublicDisplayPage() {
       {/* MAIN CONTENT 3 COLUMNS */}
       <main className="flex-1 p-6 grid grid-cols-12 gap-6">
 
-        {/* COL 1: JADWAL SHOLAT (3 Cols) */}
-        <div className="col-span-3 flex flex-col h-full rounded-2xl overflow-hidden border border-emerald-800/50">
+        {/* COL 1: JADWAL SHOLAT */}
+        <div className={`${isJumat ? 'col-span-3' : 'col-span-4'} flex flex-col h-full rounded-2xl overflow-hidden border border-emerald-800/50`}>
           <div className="bg-emerald-900/60 py-3 text-center border-b border-emerald-800/50">
             <h2 className="text-[#F4C542] font-bold text-xl uppercase tracking-wider">Jadwal Sholat Hari Ini</h2>
           </div>
@@ -232,8 +233,9 @@ export default function PublicDisplayPage() {
           </div>
         </div>
 
-        {/* COL 2: INFO JUM'AT (3 Cols) */}
-        <div className="col-span-3 flex flex-col h-full rounded-2xl overflow-hidden border border-emerald-800/50 bg-black/20">
+        {/* COL 2: INFO JUM'AT */}
+        {isJumat && (
+          <div className="col-span-3 flex flex-col h-full rounded-2xl overflow-hidden border border-emerald-800/50 bg-black/20">
           <div className="bg-emerald-900/60 py-3 text-center border-b border-emerald-800/50">
             <h2 className="text-[#F4C542] font-bold text-xl uppercase tracking-wider">Info Jum'at</h2>
           </div>
@@ -277,11 +279,12 @@ export default function PublicDisplayPage() {
             </div>
           </div>
         </div>
+        )}
 
-        {/* COL 3: ROTATING CONTENT (6 Cols) */}
-        <div 
-          className="col-span-6 rounded-2xl overflow-hidden border-4 border-[#F4C542]/30 relative bg-black/40 bg-cover bg-center bg-no-repeat"
-          style={{ 
+        {/* COL 3: ROTATING CONTENT */}
+        <div
+          className={`${isJumat ? 'col-span-6' : 'col-span-8'} rounded-2xl overflow-hidden border-4 border-[#F4C542]/30 relative bg-black/40 bg-cover bg-center bg-no-repeat`}
+          style={{
             backgroundImage: 'linear-gradient(rgba(13, 59, 46, 0.4), rgba(7, 36, 26, 0.6)), url(/images/bg_back.jpg)',
             backgroundBlendMode: 'overlay'
           }}
@@ -329,7 +332,7 @@ export default function PublicDisplayPage() {
               <h2 className="text-[#F4C542] text-3xl font-bold uppercase tracking-wider text-center mb-2">INFAQ & SHODAQOH</h2>
               <p className="text-xl mb-6">Scan QRIS di bawah ini</p>
 
-              <div className="bg-white p-4 rounded-3xl w-64 h-64 flex items-center justify-center mb-6 shadow-2xl">
+              <div className="bg-white p-4 rounded-3xl w-[450px] h-[450px] flex items-center justify-center mb-6 shadow-2xl">
                 {/* Fallback QRIS Image */}
                 {data.pengaturan?.gambarQris ? (
                   <img

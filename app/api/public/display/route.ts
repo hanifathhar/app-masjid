@@ -8,8 +8,13 @@ const prisma = new PrismaClient();
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const { searchParams } = new URL(request.url);
+    const rekeningId = searchParams.get("rekeningId");
+    const startDate = searchParams.get("startDate");
+    const endDate = searchParams.get("endDate");
+
     // Ambil masjid pertama (asumsi single-tenant masjid)
     const masjidInfo = await prisma.masjid.findFirst();
     if (!masjidInfo) {
@@ -31,19 +36,35 @@ export async function GET() {
     };
 
     const totalPenerimaanAggr = await prisma.transaksi.aggregate({
-      where: { masjidId, jenis: "PENERIMAAN", status: "POSTING", tanggal: dateFilterThisMonth },
+      where: { 
+        masjidId, 
+        jenis: "PENERIMAAN", 
+        status: "POSTING", 
+        tanggal: dateFilterThisMonth,
+        ...(rekeningId ? { rekeningId } : {})
+      },
       _sum: { total: true }
     });
     const penerimaanBulanIni = Number(totalPenerimaanAggr._sum.total || 0);
 
     const totalPengeluaranAggr = await prisma.transaksi.aggregate({
-      where: { masjidId, jenis: "PENGELUARAN", status: "POSTING", tanggal: dateFilterThisMonth },
+      where: { 
+        masjidId, 
+        jenis: "PENGELUARAN", 
+        status: "POSTING", 
+        tanggal: dateFilterThisMonth,
+        ...(rekeningId ? { rekeningId } : {})
+      },
       _sum: { total: true }
     });
     const pengeluaranBulanIni = Number(totalPengeluaranAggr._sum.total || 0);
 
-    // 2. Total Kas Masjid (Semua Rekening Aktif)
-    const rekenings = await prisma.rekening.findMany({ where: { masjidId, status: "AKTIF" } });
+    // 2. Total Kas Masjid (Semua Rekening Aktif atau yang difilter)
+    const whereRekening: any = { masjidId, status: "AKTIF" };
+    if (rekeningId) {
+      whereRekening.id = rekeningId;
+    }
+    const rekenings = await prisma.rekening.findMany({ where: whereRekening });
     let totalKas = 0;
 
     await Promise.all(rekenings.map(async (rek) => {
@@ -78,15 +99,44 @@ export async function GET() {
       totalKas += saldo;
     }));
 
-    // 3. 5 Transaksi Terakhir (Penerimaan / Pengeluaran)
+    // Daftar Semua Rekening Aktif untuk Filter di Frontend
+    const allRekenings = await prisma.rekening.findMany({
+      where: { masjidId, status: "AKTIF" },
+      select: { id: true, nama: true }
+    });
+
+    // 3. Transaksi Terakhir (Penerimaan / Pengeluaran)
+    const whereTransaksi: any = {
+      masjidId,
+      status: "POSTING",
+      jenis: { in: ["PENERIMAAN", "PENGELUARAN"] }
+    };
+    if (rekeningId) {
+      whereTransaksi.rekeningId = rekeningId;
+    }
+    if (startDate && endDate) {
+      const start = new Date(startDate);
+      const end = new Date(endDate);
+      whereTransaksi.tanggal = {
+        gte: new Date(start.setHours(0, 0, 0, 0)),
+        lte: new Date(end.setHours(23, 59, 59, 999))
+      };
+    } else if (startDate) {
+      const start = new Date(startDate);
+      whereTransaksi.tanggal = {
+        gte: new Date(start.setHours(0, 0, 0, 0))
+      };
+    } else if (endDate) {
+      const end = new Date(endDate);
+      whereTransaksi.tanggal = {
+        lte: new Date(end.setHours(23, 59, 59, 999))
+      };
+    }
+
     const transaksiTerakhir = await prisma.transaksi.findMany({
-      where: { 
-        masjidId, 
-        status: "POSTING",
-        jenis: { in: ["PENERIMAAN", "PENGELUARAN"] }
-      },
+      where: whereTransaksi,
       orderBy: { tanggal: 'desc' },
-      take: 6,
+      take: (startDate || endDate) ? 100 : 6, // Show more if filtered by date
       select: {
         id: true,
         tanggal: true,
@@ -131,7 +181,8 @@ export async function GET() {
         totalKas,
         transaksiTerakhir,
         pengaturan,
-        infoJumat
+        infoJumat,
+        daftarRekening: allRekenings
       }
     });
 

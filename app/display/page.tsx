@@ -157,6 +157,19 @@ export default function PublicDisplayPage() {
   const nextSholat = getNextSholat();
   const isJumat = time.getDay() === 5; // 5 adalah hari Jum'at
 
+  // Pastikan info jumat yang ditampilkan adalah untuk tanggal hari ini
+  let isInfoJumatToday = false;
+  if (data?.infoJumat?.tanggal) {
+    const infoDate = new Date(data.infoJumat.tanggal);
+    if (
+      infoDate.getDate() === time.getDate() &&
+      infoDate.getMonth() === time.getMonth() &&
+      infoDate.getFullYear() === time.getFullYear()
+    ) {
+      isInfoJumatToday = true;
+    }
+  }
+
   return (
     <div className="flex flex-col h-screen bg-[#0D3B2E] text-white font-sans overflow-hidden">
 
@@ -236,49 +249,49 @@ export default function PublicDisplayPage() {
         {/* COL 2: INFO JUM'AT */}
         {isJumat && (
           <div className="col-span-3 flex flex-col h-full rounded-2xl overflow-hidden border border-emerald-800/50 bg-black/20">
-          <div className="bg-emerald-900/60 py-3 text-center border-b border-emerald-800/50">
-            <h2 className="text-[#F4C542] font-bold text-xl uppercase tracking-wider">Info Jum'at</h2>
+            <div className="bg-emerald-900/60 py-3 text-center border-b border-emerald-800/50">
+              <h2 className="text-[#F4C542] font-bold text-xl uppercase tracking-wider">Petugas Jum'at</h2>
+            </div>
+            <div className="flex-1 flex flex-col p-4 gap-4">
+
+              <div className="flex items-center gap-4 bg-[#0D3B2E]/40 p-3 rounded-lg border border-emerald-800/30">
+                <div className="bg-emerald-800/80 p-3 rounded-full border border-emerald-700">
+                  <Mic size={28} className="text-[#F4C542]" />
+                </div>
+                <div>
+                  <div className="text-[#EAEAEA] text-xs font-semibold tracking-wider uppercase mb-1">MUAZZIN</div>
+                  <div className="text-lg font-medium">{isInfoJumatToday && data.infoJumat?.muazzin ? data.infoJumat.muazzin : 'Belum Ditentukan'}</div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-4 bg-[#0D3B2E]/40 p-3 rounded-lg border border-emerald-800/30">
+                <div className="bg-emerald-800/80 p-3 rounded-full border border-emerald-700">
+                  <User size={28} className="text-[#F4C542]" />
+                </div>
+                <div>
+                  <div className="text-[#EAEAEA] text-xs font-semibold tracking-wider uppercase mb-1">IMAM</div>
+                  <div className="text-lg font-medium">{isInfoJumatToday && data.infoJumat?.imam ? data.infoJumat.imam : 'Belum Ditentukan'}</div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-4 bg-[#0D3B2E]/40 p-3 rounded-lg border border-emerald-800/30">
+                <div className="bg-emerald-800/80 p-3 rounded-full border border-emerald-700">
+                  <BookOpen size={28} className="text-[#F4C542]" />
+                </div>
+                <div>
+                  <div className="text-[#EAEAEA] text-xs font-semibold tracking-wider uppercase mb-1">KHATIB</div>
+                  <div className="text-lg font-medium">{isInfoJumatToday && data.infoJumat?.khatib ? data.infoJumat.khatib : 'Belum Ditentukan'}</div>
+                </div>
+              </div>
+
+            </div>
+            <div className="bg-emerald-900/80 py-4 text-center border-t border-emerald-800/50">
+              <div className="flex items-center justify-center gap-2 text-[#EAEAEA]">
+                <CalendarDays size={20} />
+                <span className="font-medium">{hari}, {masehi}</span>
+              </div>
+            </div>
           </div>
-          <div className="flex-1 flex flex-col p-4 gap-4">
-
-            <div className="flex items-center gap-4 bg-[#0D3B2E]/40 p-3 rounded-lg border border-emerald-800/30">
-              <div className="bg-emerald-800/80 p-3 rounded-full border border-emerald-700">
-                <Mic size={28} className="text-[#F4C542]" />
-              </div>
-              <div>
-                <div className="text-[#EAEAEA] text-xs font-semibold tracking-wider uppercase mb-1">MUAZZIN</div>
-                <div className="text-lg font-medium">{data.infoJumat?.muazzin || 'Ust. Ahmad Syukri'}</div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-4 bg-[#0D3B2E]/40 p-3 rounded-lg border border-emerald-800/30">
-              <div className="bg-emerald-800/80 p-3 rounded-full border border-emerald-700">
-                <User size={28} className="text-[#F4C542]" />
-              </div>
-              <div>
-                <div className="text-[#EAEAEA] text-xs font-semibold tracking-wider uppercase mb-1">IMAM</div>
-                <div className="text-lg font-medium">{data.infoJumat?.imam || 'Ust. Muhammad Yusuf'}</div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-4 bg-[#0D3B2E]/40 p-3 rounded-lg border border-emerald-800/30">
-              <div className="bg-emerald-800/80 p-3 rounded-full border border-emerald-700">
-                <BookOpen size={28} className="text-[#F4C542]" />
-              </div>
-              <div>
-                <div className="text-[#EAEAEA] text-xs font-semibold tracking-wider uppercase mb-1">KHATIB</div>
-                <div className="text-lg font-medium">{data.infoJumat?.khatib || 'Ust. H. Abdul Rahman'}</div>
-              </div>
-            </div>
-
-          </div>
-          <div className="bg-emerald-900/80 py-4 text-center border-t border-emerald-800/50">
-            <div className="flex items-center justify-center gap-2 text-[#EAEAEA]">
-              <CalendarDays size={20} />
-              <span className="font-medium">{data.infoJumat?.tanggal ? new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(data.infoJumat.tanggal)) : "Jum'at, 23 Mei 2025"}</span>
-            </div>
-          </div>
-        </div>
         )}
 
         {/* COL 3: ROTATING CONTENT */}

@@ -118,7 +118,7 @@ export default function Sidebar({
       title: "Manajemen Aset",
       icon: <Wallet size={18} />,
       href: "/aset",
-      roles: ["ADMIN", "SEKRETARIS"],
+      roles: ["ADMIN", "SEKRETARIS", "PENGURUS"],
     },
     {
       title: "Laporan",
@@ -140,7 +140,7 @@ export default function Sidebar({
       title: "Pengaturan Display",
       icon: <MonitorPlay size={18} />,
       href: "/pengaturan-display",
-      roles: ["ADMIN", "SEKRETARIS"],
+      roles: ["ADMIN", "SEKRETARIS", "PENGURUS"],
     },
   ];
 

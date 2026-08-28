@@ -31,6 +31,11 @@ export default function PengaturanDisplayPage() {
     khatib: ""
   });
 
+  // Pagination & Filter
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(5);
+  const [filterDate, setFilterDate] = useState("");
+
   useEffect(() => {
     fetchData();
   }, []);
@@ -128,6 +133,15 @@ export default function PengaturanDisplayPage() {
       khatib: item.khatib
     });
   };
+
+  // Filter & Pagination logic
+  const filteredInfoJumat = infoJumatList.filter(item => {
+    if (!filterDate) return true;
+    return item.tanggal.startsWith(filterDate);
+  });
+  
+  const totalPages = Math.ceil(filteredInfoJumat.length / itemsPerPage) || 1;
+  const currentInfoJumat = filteredInfoJumat.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   if (loading) {
     return (
@@ -275,16 +289,27 @@ export default function PengaturanDisplayPage() {
 
           {/* List Info Jumat */}
           <div className="bg-white p-10 rounded-2xl border border-gray-100 shadow-sm flex flex-col h-[750px]">
-            <h2 className="text-2xl font-bold mb-8 border-b pb-4">Daftar Info Jumat</h2>
+            <div className="flex justify-between items-center mb-8 border-b pb-4">
+              <h2 className="text-2xl font-bold">Daftar Info Jumat</h2>
+              <Input 
+                type="date" 
+                className="w-auto" 
+                value={filterDate} 
+                onChange={(e) => {
+                  setFilterDate(e.target.value);
+                  setCurrentPage(1);
+                }} 
+              />
+            </div>
             
-            <div className="flex-1 overflow-y-auto pr-4 space-y-4">
-              {infoJumatList.length === 0 ? (
+            <div className="flex-1 overflow-y-auto pr-4 flex flex-col space-y-4">
+              {filteredInfoJumat.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full text-gray-400">
                   <p className="text-xl">Belum ada data info jumat.</p>
-                  <p className="text-sm mt-2">Silakan tambah petugas Jumat pada form di samping.</p>
+                  <p className="text-sm mt-2">Silakan tambah petugas Jumat atau ubah filter tanggal.</p>
                 </div>
               ) : (
-                infoJumatList.map((item) => (
+                currentInfoJumat.map((item) => (
                   <div key={item.id} className="border-2 border-gray-100 rounded-xl p-6 hover:border-emerald-300 transition-colors shadow-sm bg-gray-50/50">
                     <div className="flex justify-between items-start mb-4">
                       <div className="font-bold text-xl text-emerald-800">
@@ -308,6 +333,27 @@ export default function PengaturanDisplayPage() {
                 ))
               )}
             </div>
+
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="flex justify-center items-center gap-4 mt-6 pt-6 border-t shrink-0">
+                <Button 
+                  variant="outline" 
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                >
+                  Sebelumnya
+                </Button>
+                <span className="text-gray-600 font-medium">Halaman {currentPage} dari {totalPages}</span>
+                <Button 
+                  variant="outline" 
+                  disabled={currentPage === totalPages}
+                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                >
+                  Selanjutnya
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       )}
